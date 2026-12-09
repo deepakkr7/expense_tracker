@@ -101,17 +101,24 @@ class ExpenseRepository {
     }
   }
 
-  // Get user's expenses stream
-  Stream<List<ExpenseModel>> getUserExpensesStream(String userId) {
-    return _getUserExpensesCollection(
-      userId,
-    ).orderBy('date', descending: true).snapshots().map((snapshot) {
-      return snapshot.docs
-          .map(
-            (doc) => ExpenseModel.fromMap(doc.data() as Map<String, dynamic>),
-          )
-          .toList();
-    });
+  /// Most recent transactions first, bounded so reads do not grow with the
+  /// age of the account.
+  Stream<List<ExpenseModel>> getRecentExpensesStream(
+    String userId, {
+    required int limit,
+  }) {
+    return _getUserExpensesCollection(userId)
+        .orderBy('date', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map(
+                (doc) =>
+                    ExpenseModel.fromMap(doc.data() as Map<String, dynamic>),
+              )
+              .toList(),
+        );
   }
 
   // Six calendar months ending with the selected month, streamed live.
@@ -141,12 +148,14 @@ class ExpenseRepository {
     String userId,
     DateTime month,
   ) {
-    final startOfMonth = DateTime(month.year, month.month, 1);
-    final endOfMonth = DateTime(month.year, month.month + 1, 0, 23, 59, 59);
+    // Half-open range: saved dates carry milliseconds, so an inclusive
+    // 23:59:59 bound would drop entries in the month's final second.
+    final startOfMonth = DateTime(month.year, month.month);
+    final startOfNextMonth = DateTime(month.year, month.month + 1);
 
     return _getUserExpensesCollection(userId)
         .where('date', isGreaterThanOrEqualTo: startOfMonth.toIso8601String())
-        .where('date', isLessThanOrEqualTo: endOfMonth.toIso8601String())
+        .where('date', isLessThan: startOfNextMonth.toIso8601String())
         .orderBy('date', descending: true)
         .snapshots()
         .map((snapshot) {

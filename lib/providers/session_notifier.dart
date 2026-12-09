@@ -15,6 +15,11 @@ class SessionNotifier extends ChangeNotifier {
     }
   }
 
+  /// Cancels one subscription; a no-op once disposed or if [key] is unknown.
+  void unwatch(String key) {
+    _subscriptions.remove(key)?.cancel();
+  }
+
   @override
   void notifyListeners() {
     if (!_disposed) super.notifyListeners();

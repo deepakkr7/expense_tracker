@@ -416,14 +416,19 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       );
 
       // Get limit and current total to check after adding
-      final currentTotal = expenseProvider.monthlyTotal;
+      // Compare against the expense's own month; skip the alert when that
+      // month is not loaded rather than using another month's total.
+      final currentTotal = expenseProvider.monthlyTotalFor(expense.date);
       final limit = authProvider.currentUser?.effectiveSpendingLimit ?? 0.0;
 
       await expenseProvider.addExpense(expense);
       if (widget.isIncome) await authProvider.refreshUser();
 
       // Notification check
-      if (!widget.isIncome && authProvider.currentUser != null && limit > 0) {
+      if (!widget.isIncome &&
+          currentTotal != null &&
+          authProvider.currentUser != null &&
+          limit > 0) {
         final newTotal = currentTotal + amount;
         if (newTotal > limit) {
           NotificationService().showLimitExceededNotification(limit, newTotal);

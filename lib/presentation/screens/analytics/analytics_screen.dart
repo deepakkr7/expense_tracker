@@ -18,7 +18,9 @@ class AnalyticsScreen extends StatefulWidget {
 }
 
 class _AnalyticsScreenState extends State<AnalyticsScreen> {
-  DateTime _selectedMonth = DateTime.now();
+  DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
+  ExpenseProvider? _expenseProvider;
+  DateTime? _retainedMonth;
 
   @override
   void initState() {
@@ -26,15 +28,24 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     _loadData();
   }
 
+  @override
+  void dispose() {
+    final month = _retainedMonth;
+    if (month != null) _expenseProvider?.releaseMonth(month);
+    super.dispose();
+  }
+
   void _loadData() {
     final authProvider = context.read<AuthProvider>();
     final userId = authProvider.currentUser?.id;
 
     if (userId != null) {
-      context.read<ExpenseProvider>().loadMonthlyExpenses(
-        userId,
-        _selectedMonth,
-      );
+      final expenseProvider = context.read<ExpenseProvider>();
+      expenseProvider.retainMonth(userId, _selectedMonth);
+      final previous = _retainedMonth;
+      if (previous != null) expenseProvider.releaseMonth(previous);
+      _retainedMonth = _selectedMonth;
+      _expenseProvider = expenseProvider;
       context.read<BudgetProvider>().loadBudget(userId, _selectedMonth);
       context.read<ExpenseProvider>().loadMonthlyTrend(userId, _selectedMonth);
     }
@@ -56,8 +67,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final budgetProvider = context.watch<BudgetProvider>();
 
     // Get data for current month
-    final categoryTotals = expenseProvider.categoryTotals;
-    final monthlyTotal = expenseProvider.monthlyTotal;
+    final summary = expenseProvider.monthSummary(_selectedMonth);
+    final categoryTotals = summary.categoryTotals;
+    final monthlyTotal = summary.total;
 
     // Get budget data
     final currentBudget = budgetProvider.currentBudget;
@@ -282,7 +294,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   }
 
   Widget _buildTopCategories(Map<String, double> categoryTotals) {
-    final expenseProvider = context.watch<ExpenseProvider>();
+    final monthlyTotal = context
+        .watch<ExpenseProvider>()
+        .monthSummary(_selectedMonth)
+        .total;
     final sortedCategories = categoryTotals.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
@@ -294,8 +309,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         final category = entry.value;
         final color = AppConstants.categoryColors[category.key] ?? Colors.grey;
         final icon = AppConstants.categoryIcons[category.key] ?? Icons.category;
-        final percentage =
-            (category.value / expenseProvider.monthlyTotal) * 100;
+        final percentage = (category.value / monthlyTotal) * 100;
 
         return Card(
           margin: EdgeInsets.only(bottom: 12),

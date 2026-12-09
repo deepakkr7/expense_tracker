@@ -81,12 +81,21 @@ class _MonthlyLimitCard extends StatelessWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final Set<String> _dismissedAlerts = {};
+  ExpenseProvider? _expenseProvider;
+  DateTime? _retainedMonth;
 
   @override
   void initState() {
     super.initState();
     _loadData();
     _checkMonthlyReview();
+  }
+
+  @override
+  void dispose() {
+    final month = _retainedMonth;
+    if (month != null) _expenseProvider?.releaseMonth(month);
+    super.dispose();
   }
 
   void _checkMonthlyReview() {
@@ -133,8 +142,17 @@ class _HomeScreenState extends State<HomeScreen> {
       final userId = authProvider.currentUser!.id;
       final now = DateTime.now();
 
-      expenseProvider.loadUserExpenses(userId);
-      expenseProvider.loadMonthlyExpenses(userId, now);
+      final month = DateTime(now.year, now.month);
+      expenseProvider.loadRecentExpenses(userId);
+      // Refreshing (or a new calendar month) swaps the retained month
+      // instead of holding the same one twice.
+      if (_retainedMonth != month) {
+        expenseProvider.retainMonth(userId, month);
+        final previous = _retainedMonth;
+        if (previous != null) expenseProvider.releaseMonth(previous);
+        _retainedMonth = month;
+        _expenseProvider = expenseProvider;
+      }
       context.read<SavingsGoalProvider>().loadHistory(userId);
       budgetProvider.subscribeToBudget(userId, now);
     }
@@ -148,9 +166,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final savingsProvider = context.watch<SavingsGoalProvider>();
 
     final user = authProvider.currentUser;
-    final allExpenses = expenseProvider.allExpenses;
-    final monthlyTotal = expenseProvider.monthlyTotal;
-    final categoryTotals = expenseProvider.categoryTotals;
+    final now = DateTime.now();
+    final summary = expenseProvider.monthSummary(
+      _retainedMonth ?? DateTime(now.year, now.month),
+    );
+    final recentExpenses = expenseProvider.recentExpenses;
+    final monthlyTotal = summary.total;
+    final categoryTotals = summary.categoryTotals;
     final overBudgetCategories = budgetProvider.getOverBudgetCategories(
       categoryTotals,
     );
@@ -438,7 +460,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: CircularProgressIndicator(),
                   ),
                 )
-              else if (allExpenses.isEmpty)
+              else if (recentExpenses.isEmpty)
                 Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),
@@ -464,9 +486,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 )
               else
-                ...allExpenses
-                    .take(10)
-                    .map((expense) => ExpenseCard(expense: expense)),
+                ...recentExpenses.map(
+                  (expense) => ExpenseCard(expense: expense),
+                ),
             ],
           ),
         ),

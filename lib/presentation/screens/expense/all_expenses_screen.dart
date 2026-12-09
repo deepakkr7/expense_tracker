@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/expense_provider.dart';
 import '../../widgets/expense_card.dart';
 
@@ -12,11 +13,38 @@ class AllExpensesScreen extends StatefulWidget {
 
 class _AllExpensesScreenState extends State<AllExpensesScreen> {
   String _searchQuery = '';
+  ExpenseProvider? _expenseProvider;
+
+  @override
+  void initState() {
+    super.initState();
+    // Loading notifies listeners, which must not happen mid-build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final userId = context.read<AuthProvider>().currentUser?.id;
+      if (userId == null) return;
+      _expenseProvider = context.read<ExpenseProvider>()
+        ..loadMoreHistory(userId);
+    });
+  }
+
+  @override
+  void dispose() {
+    _expenseProvider?.closeHistory();
+    super.dispose();
+  }
+
+  void _loadMore() {
+    final userId = context.read<AuthProvider>().currentUser?.id;
+    if (userId != null) context.read<ExpenseProvider>().loadMoreHistory(userId);
+  }
 
   @override
   Widget build(BuildContext context) {
     final expenseProvider = context.watch<ExpenseProvider>();
-    final allExpenses = expenseProvider.allExpenses;
+    final allExpenses = expenseProvider.history;
+    final hasMore = expenseProvider.hasMoreHistory;
+    final loading = expenseProvider.historyLoading;
 
     // Apply filters
     var filteredExpenses = allExpenses.where((expense) {
@@ -59,7 +87,9 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
             ),
           ),
           Expanded(
-            child: filteredExpenses.isEmpty
+            child: allExpenses.isEmpty && loading
+                ? const Center(child: CircularProgressIndicator())
+                : filteredExpenses.isEmpty && !hasMore
                 ? Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -84,8 +114,23 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
                   )
                 : ListView.builder(
                     padding: EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: filteredExpenses.length,
+                    itemCount: filteredExpenses.length + (hasMore ? 1 : 0),
                     itemBuilder: (context, index) {
+                      if (index == filteredExpenses.length) {
+                        // Search only covers loaded transactions, so offer
+                        // more even when nothing loaded matches yet.
+                        return Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16),
+                          child: Center(
+                            child: loading
+                                ? const CircularProgressIndicator()
+                                : OutlinedButton(
+                                    onPressed: _loadMore,
+                                    child: const Text('Load more'),
+                                  ),
+                          ),
+                        );
+                      }
                       final expense = filteredExpenses[index];
                       return Padding(
                         padding: EdgeInsets.only(bottom: 8),

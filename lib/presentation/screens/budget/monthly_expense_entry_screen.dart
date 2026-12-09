@@ -22,6 +22,16 @@ class _MonthlyExpenseEntryScreenState extends State<MonthlyExpenseEntryScreen> {
     1,
   );
 
+  ExpenseProvider? _expenseProvider;
+  DateTime? _retainedMonth;
+
+  @override
+  void dispose() {
+    final month = _retainedMonth;
+    if (month != null) _expenseProvider?.releaseMonth(month);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -37,10 +47,11 @@ class _MonthlyExpenseEntryScreenState extends State<MonthlyExpenseEntryScreen> {
     final budgetProvider = context.read<BudgetProvider>();
 
     if (authProvider.currentUser != null) {
-      expenseProvider.loadMonthlyExpenses(
-        authProvider.currentUser!.id,
-        _selectedMonth,
-      );
+      expenseProvider.retainMonth(authProvider.currentUser!.id, _selectedMonth);
+      final previous = _retainedMonth;
+      if (previous != null) expenseProvider.releaseMonth(previous);
+      _retainedMonth = _selectedMonth;
+      _expenseProvider = expenseProvider;
       budgetProvider.loadBudget(authProvider.currentUser!.id, _selectedMonth);
     }
   }
@@ -76,8 +87,9 @@ class _MonthlyExpenseEntryScreenState extends State<MonthlyExpenseEntryScreen> {
   Widget build(BuildContext context) {
     final expenseProvider = context.watch<ExpenseProvider>();
     final budgetProvider = context.watch<BudgetProvider>();
-    final categoryTotals = expenseProvider.categoryTotals;
-    final monthlyTotal = expenseProvider.monthlyTotal;
+    final summary = expenseProvider.monthSummary(_selectedMonth);
+    final categoryTotals = summary.categoryTotals;
+    final monthlyTotal = summary.total;
     final budget = budgetProvider.currentBudget;
     final monthName = DateFormat('MMMM yyyy').format(_selectedMonth);
 

@@ -65,18 +65,39 @@ class ExpenseProvider extends SessionNotifier {
     super.dispose();
   }
 
-  List<ExpenseModel> _expenses = []; // Stores monthly expenses
-  List<ExpenseModel> _allExpenses = []; // Stores all time expenses
-  Map<String, double> _categoryTotals = {};
-  double _monthlyTotal = 0.0;
+  static const recentLimit = 10;
+  static const historyPageSize = 50;
+
+  // Each screen retains the months it shows, so one screen changing month
+  // never replaces another screen's data.
+  final Map<String, MonthlyExpenseSummary> _months = {};
+  final Map<String, int> _monthRefs = {};
+  List<ExpenseModel> _recentExpenses = [];
+  List<ExpenseModel> _history = [];
+  int _historyLimit = 0;
+  bool _historyLoading = false;
   bool _isLoading = false;
   String? _errorMessage;
 
-  List<ExpenseModel> get expenses => _expenses;
-  List<ExpenseModel> get allExpenses => _allExpenses;
-  Map<String, double> get categoryTotals => _categoryTotals;
-  double get monthlyTotal => _monthlyTotal;
+  /// The latest [recentLimit] transactions, for the dashboard.
+  List<ExpenseModel> get recentExpenses => _recentExpenses;
+
+  /// Paged transaction history, newest first. See [loadMoreHistory].
+  List<ExpenseModel> get history => _history;
+  bool get historyLoading => _historyLoading;
+  bool get hasMoreHistory =>
+      _historyLimit > 0 && _history.length >= _historyLimit;
+
   bool get isLoading => _isLoading;
+
+  static String _monthKey(DateTime month) => '${month.year}-${month.month}';
+
+  /// Totals for [month], or [MonthlyExpenseSummary.empty] until it loads.
+  MonthlyExpenseSummary monthSummary(DateTime month) =>
+      _months[_monthKey(month)] ?? MonthlyExpenseSummary.empty;
+
+  /// Spending for [month], or null when that month is not being watched.
+  double? monthlyTotalFor(DateTime month) => _months[_monthKey(month)]?.total;
   String? get errorMessage => _errorMessage;
 
   // Add expense
@@ -136,15 +157,15 @@ class ExpenseProvider extends SessionNotifier {
     }
   }
 
-  // Load user expenses (subscribe to stream)
-  void loadUserExpenses(String userId) {
+  /// Streams the latest [recentLimit] transactions.
+  void loadRecentExpenses(String userId) {
     watch(
-      'stream0',
+      'recent',
       _expenseRepository
-          .getUserExpensesStream(userId)
+          .getRecentExpensesStream(userId, limit: recentLimit)
           .listen(
             (expenses) {
-              _allExpenses = expenses;
+              _recentExpenses = expenses;
               notifyListeners();
             },
             onError: (error) {
@@ -155,30 +176,54 @@ class ExpenseProvider extends SessionNotifier {
     );
   }
 
-  // Load monthly expenses
-  void loadMonthlyExpenses(String userId, DateTime month) {
+  /// Extends the history window by [historyPageSize] transactions.
+  void loadMoreHistory(String userId) {
+    if (_historyLoading) return;
+    _historyLimit += historyPageSize;
+    _historyLoading = true;
+    notifyListeners();
     watch(
-      'stream1',
+      'history',
+      _expenseRepository
+          .getRecentExpensesStream(userId, limit: _historyLimit)
+          .listen(
+            (expenses) {
+              _history = expenses;
+              _historyLoading = false;
+              notifyListeners();
+            },
+            onError: (error) {
+              _historyLoading = false;
+              _errorMessage = error.toString();
+              notifyListeners();
+            },
+          ),
+    );
+  }
+
+  /// Stops the history stream and frees its data.
+  void closeHistory() {
+    unwatch('history');
+    _history = [];
+    _historyLimit = 0;
+    _historyLoading = false;
+  }
+
+  /// Starts (or shares) a live subscription to [month]. Every call must be
+  /// balanced by [releaseMonth] when the caller stops showing that month.
+  void retainMonth(String userId, DateTime month) {
+    final key = _monthKey(month);
+    final refs = (_monthRefs[key] ?? 0) + 1;
+    _monthRefs[key] = refs;
+    if (refs > 1) return;
+    watch(
+      'month:$key',
       _expenseRepository
           .getMonthlyExpensesStream(userId, month)
           .listen(
             (expenses) {
-              _expenses = expenses;
-
-              // Calculate category totals
-              _categoryTotals = {};
-              for (var expense in expenses) {
-                if (expense.isIncome) continue; // Skip income
-                _categoryTotals[expense.category] =
-                    (_categoryTotals[expense.category] ?? 0) + expense.amount;
-              }
-
-              // Calculate monthly total
-              _monthlyTotal = expenses.fold(
-                0.0,
-                (sum, expense) => expense.isIncome ? sum : sum + expense.amount,
-              );
-
+              if (!_monthRefs.containsKey(key)) return;
+              _months[key] = MonthlyExpenseSummary.fromExpenses(expenses);
               notifyListeners();
             },
             onError: (error) {
@@ -187,11 +232,62 @@ class ExpenseProvider extends SessionNotifier {
             },
           ),
     );
+  }
+
+  void releaseMonth(DateTime month) {
+    final key = _monthKey(month);
+    final refs = (_monthRefs[key] ?? 0) - 1;
+    if (refs > 0) {
+      _monthRefs[key] = refs;
+      return;
+    }
+    _monthRefs.remove(key);
+    _months.remove(key);
+    unwatch('month:$key');
   }
 
   // Clear error message
   void clearError() {
     _errorMessage = null;
     notifyListeners();
+  }
+}
+
+/// One month's transactions with spending totals summed in paise, so many
+/// small amounts never accumulate floating-point drift.
+class MonthlyExpenseSummary {
+  final List<ExpenseModel> expenses;
+  final Map<String, double> categoryTotals;
+  final double total;
+
+  const MonthlyExpenseSummary({
+    required this.expenses,
+    required this.categoryTotals,
+    required this.total,
+  });
+
+  static const empty = MonthlyExpenseSummary(
+    expenses: [],
+    categoryTotals: {},
+    total: 0,
+  );
+
+  factory MonthlyExpenseSummary.fromExpenses(List<ExpenseModel> expenses) {
+    final categoryMinor = <String, int>{};
+    var totalMinor = 0;
+    for (final expense in expenses) {
+      if (expense.isIncome) continue;
+      final minor = Money.minor(expense.amount);
+      categoryMinor[expense.category] =
+          (categoryMinor[expense.category] ?? 0) + minor;
+      totalMinor += minor;
+    }
+    return MonthlyExpenseSummary(
+      expenses: List.unmodifiable(expenses),
+      categoryTotals: Map.unmodifiable(
+        categoryMinor.map((category, minor) => MapEntry(category, minor / 100)),
+      ),
+      total: totalMinor / 100,
+    );
   }
 }
