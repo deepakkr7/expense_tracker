@@ -22,7 +22,8 @@ class BillReminderRepository {
       final bill = BillReminderModel.fromMap(
         snapshot.data() as Map<String, dynamic>,
       );
-      if (bill.isPaid) return null;
+      // Paid twice or closed meanwhile: record nothing.
+      if (!bill.isActive) return null;
       final expenseId = 'bill_payment_$billId';
       final expenseRef = ref.parent.parent!
           .collection('expenses')
@@ -58,6 +59,32 @@ class BillReminderRepository {
       transaction.set(nextRef, next.toMap());
       return next;
     });
+  }
+
+  /// Stops tracking an unpaid bill without recording a payment or creating
+  /// the next occurrence. Returns false if it was already paid or closed.
+  Future<bool> closeBill(String userId, String billId) {
+    final ref = _getUserBillsCollection(userId).doc(billId);
+    return _firestore.runTransaction<bool>((transaction) async {
+      final snapshot = await transaction.get(ref);
+      if (!snapshot.exists) throw StateError('Bill no longer exists');
+      final bill = BillReminderModel.fromMap(
+        snapshot.data() as Map<String, dynamic>,
+      );
+      if (!bill.isActive) return false;
+      transaction.update(ref, {
+        'isClosed': true,
+        'closedDate': DateTime.now().toIso8601String(),
+      });
+      return true;
+    });
+  }
+
+  /// Resumes tracking a closed bill with its existing due date.
+  Future<void> reopenBill(String userId, String billId) async {
+    await _getUserBillsCollection(
+      userId,
+    ).doc(billId).update({'isClosed': false, 'closedDate': null});
   }
 
   // Get user's bill reminders collection
@@ -111,66 +138,5 @@ class BillReminderRepository {
           )
           .toList();
     });
-  }
-
-  // Get unpaid bill reminders
-  Stream<List<BillReminderModel>> getUnpaidBillsStream(String userId) {
-    return _getUserBillsCollection(userId)
-        .where('isPaid', isEqualTo: false)
-        .orderBy('dueDate', descending: false)
-        .snapshots()
-        .map((snapshot) {
-          return snapshot.docs
-              .map(
-                (doc) => BillReminderModel.fromMap(
-                  doc.data() as Map<String, dynamic>,
-                ),
-              )
-              .toList();
-        });
-  }
-
-  // Get upcoming bills (next 7 days)
-  Stream<List<BillReminderModel>> getUpcomingBillsStream(String userId) {
-    final today = DateTime.now();
-    final now = DateTime(today.year, today.month, today.day);
-    final nextWeek = now.add(const Duration(days: 7));
-
-    return _getUserBillsCollection(userId)
-        .where('isPaid', isEqualTo: false)
-        .where('dueDate', isGreaterThanOrEqualTo: now.toIso8601String())
-        .where('dueDate', isLessThanOrEqualTo: nextWeek.toIso8601String())
-        .orderBy('dueDate', descending: false)
-        .snapshots()
-        .map((snapshot) {
-          return snapshot.docs
-              .map(
-                (doc) => BillReminderModel.fromMap(
-                  doc.data() as Map<String, dynamic>,
-                ),
-              )
-              .toList();
-        });
-  }
-
-  // Get overdue bills
-  Stream<List<BillReminderModel>> getOverdueBillsStream(String userId) {
-    final today = DateTime.now();
-    final now = DateTime(today.year, today.month, today.day);
-
-    return _getUserBillsCollection(userId)
-        .where('isPaid', isEqualTo: false)
-        .where('dueDate', isLessThan: now.toIso8601String())
-        .orderBy('dueDate', descending: false)
-        .snapshots()
-        .map((snapshot) {
-          return snapshot.docs
-              .map(
-                (doc) => BillReminderModel.fromMap(
-                  doc.data() as Map<String, dynamic>,
-                ),
-              )
-              .toList();
-        });
   }
 }

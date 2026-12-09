@@ -20,6 +20,10 @@ class BillReminderModel extends Equatable {
   final DateTime? paidDate;
   final String? notes;
   final bool autoCreateExpense; // Auto-create expense when marked paid
+  // A closed bill is one the user stopped paying (e.g. a cancelled
+  // subscription): no reminders, not overdue, no further occurrences.
+  final bool isClosed;
+  final DateTime? closedDate;
 
   const BillReminderModel({
     required this.id,
@@ -38,11 +42,16 @@ class BillReminderModel extends Equatable {
     this.paidDate,
     this.notes,
     this.autoCreateExpense = true,
+    this.isClosed = false,
+    this.closedDate,
   });
+
+  /// Still awaiting payment: neither paid nor closed.
+  bool get isActive => !isPaid && !isClosed;
 
   // Check if bill is overdue
   bool get isOverdue {
-    if (isPaid) return false;
+    if (!isActive) return false;
     return !DateTime.now().isBefore(
       DateTime(dueDate.year, dueDate.month, dueDate.day + 1),
     );
@@ -50,7 +59,7 @@ class BillReminderModel extends Equatable {
 
   // Check if reminder should be shown
   bool get shouldRemind {
-    if (isPaid) return false;
+    if (!isActive) return false;
     final reminderDate = reminderDateTime;
     final now = DateTime.now();
     return !now.isBefore(reminderDate) &&
@@ -119,6 +128,8 @@ class BillReminderModel extends Equatable {
       'paidDate': paidDate?.toIso8601String(),
       'notes': notes,
       'autoCreateExpense': autoCreateExpense,
+      'isClosed': isClosed,
+      'closedDate': closedDate?.toIso8601String(),
     };
   }
 
@@ -148,6 +159,10 @@ class BillReminderModel extends Equatable {
           : null,
       notes: map['notes'] as String?,
       autoCreateExpense: map['autoCreateExpense'] as bool? ?? true,
+      isClosed: map['isClosed'] as bool? ?? false,
+      closedDate: map['closedDate'] != null
+          ? DateTime.parse(map['closedDate'] as String)
+          : null,
     );
   }
 
@@ -169,6 +184,8 @@ class BillReminderModel extends Equatable {
     DateTime? paidDate,
     String? notes,
     bool? autoCreateExpense,
+    bool? isClosed,
+    DateTime? closedDate,
   }) {
     return BillReminderModel(
       id: id ?? this.id,
@@ -187,6 +204,8 @@ class BillReminderModel extends Equatable {
       paidDate: isPaid == false ? null : paidDate ?? this.paidDate,
       notes: notes ?? this.notes,
       autoCreateExpense: autoCreateExpense ?? this.autoCreateExpense,
+      isClosed: isClosed ?? this.isClosed,
+      closedDate: isClosed == false ? null : closedDate ?? this.closedDate,
     );
   }
 
@@ -208,5 +227,7 @@ class BillReminderModel extends Equatable {
     paidDate,
     notes,
     autoCreateExpense,
+    isClosed,
+    closedDate,
   ];
 }

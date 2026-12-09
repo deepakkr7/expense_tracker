@@ -93,7 +93,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
     final billProvider = context.read<BillReminderProvider>();
     Map<String, double> categoryBills = {};
     for (var bill in billProvider.bills) {
-      if (!bill.isPaid) {
+      if (bill.isActive) {
         if (bill.dueDate.month == _selectedMonth.month &&
             bill.dueDate.year == _selectedMonth.year) {
           categoryBills[bill.category] =

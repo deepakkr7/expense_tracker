@@ -2,6 +2,7 @@ import 'session_notifier.dart';
 import '../data/models/bill_reminder_model.dart';
 import '../data/repositories/bill_reminder_repository.dart';
 import '../core/services/notification_service.dart';
+import '../core/utils/money.dart';
 
 class BillReminderProvider extends SessionNotifier {
   final BillReminderRepository _repository;
@@ -16,28 +17,21 @@ class BillReminderProvider extends SessionNotifier {
     super.dispose();
   }
 
+  // One live list is the single source for every status, count and total,
+  // so the summary can never disagree with the tabs.
   List<BillReminderModel> _bills = [];
-  List<BillReminderModel> _upcomingBills = [];
-  List<BillReminderModel> _overdueBills = [];
   bool _isLoading = false;
   String? _errorMessage;
 
   List<BillReminderModel> get bills => _bills;
-  List<BillReminderModel> get upcomingBills => _upcomingBills;
-  List<BillReminderModel> get overdueBills => _overdueBills;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  // Get unpaid bills count
-  int get unpaidBillsCount => _bills.where((b) => !b.isPaid).length;
+  int get unpaidBillsCount => _bills.where((b) => b.isActive).length;
 
-  // Get total upcoming bills amount
-  double get totalUpcomingAmount =>
-      _upcomingBills.fold(0.0, (sum, bill) => sum + bill.amount);
-
-  // Get total overdue amount
-  double get totalOverdueAmount =>
-      _overdueBills.fold(0.0, (sum, bill) => sum + bill.amount);
+  /// Sums amounts in paise.
+  static double totalAmount(Iterable<BillReminderModel> bills) =>
+      bills.fold<int>(0, (sum, bill) => sum + Money.minor(bill.amount)) / 100;
 
   // Add bill reminder
   Future<void> addBillReminder(BillReminderModel bill) async {
@@ -127,6 +121,47 @@ class BillReminderProvider extends SessionNotifier {
     }
   }
 
+  /// Stops tracking [bill] (e.g. a cancelled subscription): no payment,
+  /// expense, reminder or next occurrence is recorded.
+  Future<void> closeBill(BillReminderModel bill) async {
+    try {
+      _isLoading = true;
+      _errorMessage = null;
+      notifyListeners();
+
+      await _repository.closeBill(bill.userId, bill.id);
+      await _scheduleNotification(bill.copyWith(isClosed: true));
+
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = e.toString();
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  /// Resumes tracking a closed bill and its reminders.
+  Future<void> reopenBill(BillReminderModel bill) async {
+    try {
+      _isLoading = true;
+      _errorMessage = null;
+      notifyListeners();
+
+      await _repository.reopenBill(bill.userId, bill.id);
+      await _scheduleNotification(bill.copyWith(isClosed: false));
+
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      _isLoading = false;
+      _errorMessage = e.toString();
+      notifyListeners();
+      rethrow;
+    }
+  }
+
   // Snooze bill (move due date forward)
   Future<void> snoozeBill(BillReminderModel bill, int days) async {
     final snoozedBill = bill.copyWith(
@@ -146,7 +181,7 @@ class BillReminderProvider extends SessionNotifier {
   }) async {
     try {
       if (_closed) return;
-      if (bill.isPaid) {
+      if (!bill.isActive) {
         await NotificationService().cancelNotification(notificationId(bill.id));
         return;
       }
@@ -229,73 +264,18 @@ class BillReminderProvider extends SessionNotifier {
     );
   }
 
-  // Load unpaid bills
-  void loadUnpaidBills(String userId) {
-    watch(
-      'stream1',
-      _repository
-          .getUnpaidBillsStream(userId)
-          .listen(
-            (bills) {
-              _bills = bills;
-              refreshReminders();
-              notifyListeners();
-            },
-            onError: (error) {
-              _errorMessage = error.toString();
-              notifyListeners();
-            },
-          ),
-    );
-  }
-
-  // Load upcoming bills
-  void loadUpcomingBills(String userId) {
-    watch(
-      'stream2',
-      _repository
-          .getUpcomingBillsStream(userId)
-          .listen(
-            (bills) {
-              _upcomingBills = bills;
-              notifyListeners();
-            },
-            onError: (error) {
-              _errorMessage = error.toString();
-              notifyListeners();
-            },
-          ),
-    );
-  }
-
-  // Load overdue bills
-  void loadOverdueBills(String userId) {
-    watch(
-      'stream3',
-      _repository
-          .getOverdueBillsStream(userId)
-          .listen(
-            (bills) {
-              _overdueBills = bills;
-              notifyListeners();
-            },
-            onError: (error) {
-              _errorMessage = error.toString();
-              notifyListeners();
-            },
-          ),
-    );
-  }
-
-  // Get bills grouped by status
+  /// Bills grouped as upcoming, overdue, paid and closed.
   Map<String, List<BillReminderModel>> getBillsByStatus() {
     final upcoming = <BillReminderModel>[];
     final overdue = <BillReminderModel>[];
     final paid = <BillReminderModel>[];
+    final closed = <BillReminderModel>[];
 
     for (var bill in _bills) {
       if (bill.isPaid) {
         paid.add(bill);
+      } else if (bill.isClosed) {
+        closed.add(bill);
       } else if (bill.isOverdue) {
         overdue.add(bill);
       } else {
@@ -309,7 +289,18 @@ class BillReminderProvider extends SessionNotifier {
       return dateB.compareTo(dateA);
     });
 
-    return {'upcoming': upcoming, 'overdue': overdue, 'paid': paid};
+    closed.sort((a, b) {
+      final dateA = a.closedDate ?? a.dueDate;
+      final dateB = b.closedDate ?? b.dueDate;
+      return dateB.compareTo(dateA);
+    });
+
+    return {
+      'upcoming': upcoming,
+      'overdue': overdue,
+      'paid': paid,
+      'closed': closed,
+    };
   }
 
   // Clear error

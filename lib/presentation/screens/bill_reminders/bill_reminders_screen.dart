@@ -22,7 +22,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     _loadData();
   }
 
@@ -37,10 +37,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
     final userId = authProvider.currentUser?.id;
 
     if (userId != null) {
-      final billProvider = context.read<BillReminderProvider>();
-      billProvider.loadBills(userId);
-      billProvider.loadUpcomingBills(userId);
-      billProvider.loadOverdueBills(userId);
+      context.read<BillReminderProvider>().loadBills(userId);
     }
   }
 
@@ -54,6 +51,9 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
         title: Text('Bill Reminders'),
         bottom: TabBar(
           controller: _tabController,
+          // Four tabs with count badges do not fit a phone width.
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
           tabs: [
             Tab(
               child: Row(
@@ -98,13 +98,14 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
               ),
             ),
             Tab(text: 'Paid'),
+            Tab(text: 'Closed'),
           ],
         ),
       ),
       body: Column(
         children: [
           // Summary Card
-          _buildSummaryCard(billProvider),
+          _buildSummaryCard(billsByStatus),
 
           // Tab Views
           Expanded(
@@ -114,6 +115,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                 _buildBillsList(billsByStatus['upcoming']!, 'upcoming'),
                 _buildBillsList(billsByStatus['overdue']!, 'overdue'),
                 _buildBillsList(billsByStatus['paid']!, 'paid'),
+                _buildBillsList(billsByStatus['closed']!, 'closed'),
               ],
             ),
           ),
@@ -134,7 +136,9 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
     );
   }
 
-  Widget _buildSummaryCard(BillReminderProvider billProvider) {
+  Widget _buildSummaryCard(Map<String, List<BillReminderModel>> billsByStatus) {
+    final upcoming = billsByStatus['upcoming']!;
+    final overdue = billsByStatus['overdue']!;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(20),
@@ -150,15 +154,15 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
             children: [
               _buildStat(
                 'Upcoming',
-                billProvider.upcomingBills.length.toString(),
-                '₹${billProvider.totalUpcomingAmount.toStringAsFixed(0)}',
+                upcoming.length.toString(),
+                '₹${BillReminderProvider.totalAmount(upcoming).toStringAsFixed(0)}',
                 Colors.white,
               ),
               Container(width: 1, height: 40, color: Colors.white30),
               _buildStat(
                 'Overdue',
-                billProvider.overdueBills.length.toString(),
-                '₹${billProvider.totalOverdueAmount.toStringAsFixed(0)}',
+                overdue.length.toString(),
+                '₹${BillReminderProvider.totalAmount(overdue).toStringAsFixed(0)}',
                 Colors.red.shade100,
               ),
             ],
@@ -203,7 +207,11 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              type == 'paid' ? Icons.check_circle_outline : Icons.receipt_long,
+              type == 'paid'
+                  ? Icons.check_circle_outline
+                  : type == 'closed'
+                  ? Icons.block
+                  : Icons.receipt_long,
               size: 64,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -213,6 +221,8 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                   ? 'No upcoming bills'
                   : type == 'overdue'
                   ? 'No overdue bills'
+                  : type == 'closed'
+                  ? 'No closed bills'
                   : 'No paid bills this month',
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -240,6 +250,16 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
     final daysUntilDue = bill.dueDate.difference(DateTime.now()).inDays;
     final isOverdue = type == 'overdue';
     final isPaid = type == 'paid';
+    final isClosed = type == 'closed';
+    final isActive = !isPaid && !isClosed;
+    final scheme = Theme.of(context).colorScheme;
+    final accent = isOverdue
+        ? Colors.red
+        : isPaid
+        ? Colors.green
+        : isClosed
+        ? scheme.onSurfaceVariant
+        : AppTheme.primaryColor;
 
     return Card(
       margin: EdgeInsets.only(bottom: 12),
@@ -265,22 +285,12 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                   Container(
                     padding: EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color:
-                          (isOverdue
-                                  ? Colors.red
-                                  : isPaid
-                                  ? Colors.green
-                                  : AppTheme.primaryColor)
-                              .withValues(alpha: 0.1),
+                      color: accent.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
-                      Icons.receipt,
-                      color: isOverdue
-                          ? Colors.red
-                          : isPaid
-                          ? Colors.green
-                          : AppTheme.primaryColor,
+                      isClosed ? Icons.block : Icons.receipt,
+                      color: accent,
                       size: 24,
                     ),
                   ),
@@ -308,16 +318,33 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                               ).colorScheme.onSurfaceVariant,
                             ),
                             SizedBox(width: 4),
-                            Text(
-                              DateFormat('MMM dd, yyyy').format(bill.dueDate),
-                              style: TextStyle(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
-                                fontSize: 12,
+                            Flexible(
+                              child: Text(
+                                DateFormat('MMM dd, yyyy').format(bill.dueDate),
+                                style: TextStyle(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                  fontSize: 12,
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            if (!isPaid) ...[
+                            if (isClosed && bill.closedDate != null) ...[
+                              SizedBox(width: 12),
+                              Flexible(
+                                child: Text(
+                                  'Closed ${DateFormat('MMM dd').format(bill.closedDate!)}',
+                                  style: TextStyle(
+                                    color: scheme.onSurfaceVariant,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                            if (isActive) ...[
                               SizedBox(width: 12),
                               Flexible(
                                 child: Text(
@@ -355,11 +382,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: isOverdue
-                              ? Colors.red
-                              : isPaid
-                              ? Colors.green
-                              : AppTheme.primaryColor,
+                          color: accent,
                         ),
                       ),
                       if (bill.recurrenceType != RecurrenceType.none)
@@ -399,10 +422,24 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                   ),
                 ),
               ],
-              if (!isPaid) ...[
+              if (isClosed) ...[
                 SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    icon: Icon(Icons.restore, size: 16),
+                    label: Text('Reopen', style: TextStyle(fontSize: 13)),
+                    onPressed: billProvider.isLoading
+                        ? null
+                        : () => _reopenBill(bill),
+                  ),
+                ),
+              ],
+              if (isActive) ...[
+                SizedBox(height: 12),
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 4,
                   children: [
                     if (isOverdue)
                       TextButton.icon(
@@ -422,6 +459,16 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                           }
                         },
                       ),
+                    TextButton.icon(
+                      icon: Icon(Icons.block, size: 16),
+                      label: Text('Close', style: TextStyle(fontSize: 13)),
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.onSurfaceVariant,
+                      ),
+                      onPressed: billProvider.isLoading
+                          ? null
+                          : () => _confirmClose(bill),
+                    ),
                     TextButton.icon(
                       icon: Icon(Icons.check_circle, size: 16),
                       label: Text(
@@ -471,6 +518,72 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
         ),
       ),
     );
+  }
+
+  Future<void> _confirmClose(BillReminderModel bill) async {
+    final recurring = bill.recurrenceType != RecurrenceType.none;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Close ${bill.billName}?'),
+        content: Text(
+          'Use this for a bill you no longer pay. No payment or expense is '
+          'recorded and its reminders stop'
+          '${recurring ? ', including future occurrences' : ''}. '
+          'You can reopen it from the Closed tab.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Close bill'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await context.read<BillReminderProvider>().closeBill(bill);
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('${bill.billName} closed')));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not close the bill. Check your connection and try again.',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _reopenBill(BillReminderModel bill) async {
+    try {
+      await context.read<BillReminderProvider>().reopenBill(bill);
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('${bill.billName} reopened')));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not reopen the bill. Check your connection and try again.',
+            ),
+          ),
+        );
+      }
+    }
   }
 
   String _getRecurrenceLabel(RecurrenceType type) {
