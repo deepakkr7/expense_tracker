@@ -53,3 +53,11 @@ functions/.secret.local
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+
+# Local scratch output (analyzer/build dumps, one-off probes)
+build_log.txt
+out.txt
+error.json
+path.txt
+/test_*.dart
+android/gradle_output.txt
