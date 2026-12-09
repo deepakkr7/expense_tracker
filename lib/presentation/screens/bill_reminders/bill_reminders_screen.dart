@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/bill_reminder_provider.dart';
-import '../../../providers/expense_provider.dart';
 import '../../../data/models/bill_reminder_model.dart';
 import '../../../core/theme/app_theme.dart';
 import 'add_bill_reminder_screen.dart';
@@ -174,7 +173,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
       children: [
         Text(
           label,
-          style: TextStyle(color: color.withOpacity(0.8), fontSize: 12),
+          style: TextStyle(color: color.withValues(alpha: 0.8), fontSize: 12),
         ),
         SizedBox(height: 4),
         Text(
@@ -188,7 +187,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
         Text(
           amount,
           style: TextStyle(
-            color: color.withOpacity(0.9),
+            color: color.withValues(alpha: 0.9),
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
@@ -237,7 +236,6 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
   Widget _buildBillCard(BillReminderModel bill, String type) {
     final authProvider = context.read<AuthProvider>();
     final billProvider = context.read<BillReminderProvider>();
-    final expenseProvider = context.read<ExpenseProvider>();
 
     final daysUntilDue = bill.dueDate.difference(DateTime.now()).inDays;
     final isOverdue = type == 'overdue';
@@ -273,7 +271,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                                   : isPaid
                                   ? Colors.green
                                   : AppTheme.primaryColor)
-                              .withOpacity(0.1),
+                              .withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
@@ -372,7 +370,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.blue.withOpacity(0.1),
+                            color: Colors.blue.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -415,7 +413,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                         ),
                         onPressed: () async {
                           await billProvider.snoozeBill(bill, 7);
-                          if (context.mounted) {
+                          if (mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text('Bill snoozed for 7 days'),
@@ -439,10 +437,9 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                               try {
                                 await billProvider.markBillAsPaid(
                                   bill,
-                                  expenseProvider,
                                   authProvider.currentUser!.id,
                                 );
-                                if (context.mounted) {
+                                if (mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
                                       content: Text(
@@ -454,7 +451,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                                   );
                                 }
                               } catch (_) {
-                                if (context.mounted)
+                                if (mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
                                       content: Text(
@@ -462,6 +459,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                                       ),
                                     ),
                                   );
+                                }
                               }
                             },
                     ),

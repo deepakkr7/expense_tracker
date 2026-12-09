@@ -14,6 +14,9 @@ class AuthProvider extends SessionNotifier {
   UserModel? _currentUser;
   String? _errorMessage;
   int _authEpoch = 0;
+  bool _discoverable = false;
+
+  bool get discoverable => _discoverable;
 
   AuthStatus get status => _status;
   UserModel? get currentUser => _currentUser;
@@ -30,6 +33,7 @@ class AuthProvider extends SessionNotifier {
       'auth',
       _authRepository.authStateChanges.listen((User? firebaseUser) async {
         final epoch = ++_authEpoch;
+        _discoverable = false;
         if (firebaseUser != null) {
           try {
             final profile = await _authRepository.getUserData(firebaseUser.uid);
@@ -138,10 +142,15 @@ class AuthProvider extends SessionNotifier {
   }
 
   // Update user profile
-  Future<void> updateUser(UserModel user) async {
+  Future<void> updateUser(UserModel user, {bool updateIncome = false}) async {
     try {
-      await _authRepository.updateUserData(user);
-      _currentUser = user;
+      final epoch = _authEpoch;
+      final saved = await _authRepository.updateUserData(
+        user,
+        updateIncome: updateIncome,
+      );
+      if (_authEpoch != epoch || _currentUser?.id != user.id) return;
+      _currentUser = saved;
       notifyListeners();
     } catch (e) {
       _errorMessage = 'Could not save changes. Please try again.';
@@ -167,11 +176,34 @@ class AuthProvider extends SessionNotifier {
   Future<void> resetPassword(String email) =>
       _authRepository.resetPassword(email);
 
+  Future<void> loadDiscoverability() async {
+    final id = _currentUser?.id;
+    if (id == null) throw StateError('Sign-in required');
+    final epoch = _authEpoch;
+    final value = await _authRepository.getDiscoverable(id);
+    if (_authEpoch == epoch && _currentUser?.id == id) {
+      _discoverable = value;
+      notifyListeners();
+    }
+  }
+
+  Future<void> setDiscoverable(bool enabled) async {
+    final id = _currentUser?.id;
+    if (id == null) throw StateError('Sign-in required');
+    final epoch = _authEpoch;
+    await _authRepository.setDiscoverable(id, enabled);
+    if (_authEpoch == epoch && _currentUser?.id == id) {
+      _discoverable = enabled;
+      notifyListeners();
+    }
+  }
+
   // Logout
   Future<void> logout() async {
     try {
       await _authRepository.logout();
       _currentUser = null;
+      _discoverable = false;
       _status = AuthStatus.unauthenticated;
       notifyListeners();
     } catch (e) {

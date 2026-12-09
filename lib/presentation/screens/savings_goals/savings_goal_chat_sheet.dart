@@ -20,7 +20,7 @@ class _SavingsGoalChatSheetState extends State<SavingsGoalChatSheet> {
   final ScrollController _scrollController = ScrollController();
   final DeepSeekService _aiService = DeepSeekService();
 
-  List<Map<String, String>> _messages = [];
+  final List<Map<String, String>> _messages = [];
   bool _isLoading = false;
 
   @override
@@ -64,17 +64,19 @@ class _SavingsGoalChatSheetState extends State<SavingsGoalChatSheet> {
         'content': content,
         'reason': reason,
       });
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Report submitted. Thank you.')));
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Could not submit the report. Please try again.'),
           ),
         );
+      }
     }
   }
 
@@ -237,7 +239,7 @@ Your first message should be an encouraging greeting and a brief 2-3 sentence st
               color: Theme.of(context).scaffoldBackgroundColor,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 10,
                   offset: Offset(0, -5),
                 ),
@@ -255,7 +257,9 @@ Your first message should be an encouraging greeting and a brief 2-3 sentence st
                         borderSide: BorderSide.none,
                       ),
                       filled: true,
-                      fillColor: Colors.grey.withOpacity(isDark ? 0.2 : 0.1),
+                      fillColor: Colors.grey.withValues(
+                        alpha: isDark ? 0.2 : 0.1,
+                      ),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 20,
                         vertical: 10,
@@ -292,7 +296,7 @@ Your first message should be an encouraging greeting and a brief 2-3 sentence st
         decoration: BoxDecoration(
           color: isUser
               ? AppTheme.primaryColor
-              : Colors.grey.withOpacity(isDark ? 0.3 : 0.2),
+              : Colors.grey.withValues(alpha: isDark ? 0.3 : 0.2),
           borderRadius: BorderRadius.circular(16).copyWith(
             bottomRight: isUser ? Radius.circular(0) : Radius.circular(16),
             bottomLeft: isUser ? Radius.circular(16) : Radius.circular(0),

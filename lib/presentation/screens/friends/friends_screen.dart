@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
+import 'package:permission_handler/permission_handler.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/friend_provider.dart';
 import '../../../providers/group_provider.dart';
@@ -19,12 +20,17 @@ class _FriendsScreenState extends State<FriendsScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   bool _isImporting = false;
+  String _friendQuery = '';
+  String _groupQuery = '';
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
-    _loadData();
+    _tabController.addListener(() => setState(() {}));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadData();
+    });
   }
 
   void _loadData() {
@@ -51,21 +57,31 @@ class _FriendsScreenState extends State<FriendsScreen>
       // Show contact selection dialog
       final selectedContacts = await showDialog<List<Contact>>(
         context: context,
-        builder: (context) => _ContactSelectionDialog(contacts: contacts),
+        builder: (context) => _ContactSelectionDialog(
+          contacts: contacts,
+          existingIds: friendProvider.friends.map((f) => f.friendId).toSet(),
+          existingEmails: friendProvider.friends
+              .map((f) => f.email.trim().toLowerCase())
+              .where((email) => email.isNotEmpty)
+              .toSet(),
+        ),
       );
 
       if (selectedContacts != null && selectedContacts.isNotEmpty) {
+        var imported = 0;
         for (final contact in selectedContacts) {
+          if (!mounted || authProvider.currentUser == null) break;
           await friendProvider.addFriendFromContact(
             authProvider.currentUser!.id,
             contact,
           );
+          imported++;
         }
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('${selectedContacts.length} friends added!'),
+              content: Text('$imported friends added'),
               backgroundColor: AppTheme.successColor,
             ),
           );
@@ -73,15 +89,21 @@ class _FriendsScreenState extends State<FriendsScreen>
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              e.toString().contains('denied')
-                  ? 'Permission denied. Enable contacts in settings.'
-                  : 'Error: $e',
+        if (e.toString().toLowerCase().contains('denied')) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Allow contacts to import friends.'),
+              action: SnackBarAction(
+                label: 'Settings',
+                onPressed: openAppSettings,
+              ),
             ),
-          ),
-        );
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not load contacts: $e')),
+          );
+        }
       }
     } finally {
       if (mounted) {
@@ -114,7 +136,9 @@ class _FriendsScreenState extends State<FriendsScreen>
         children: [_buildFriendsTab(), _buildGroupsTab()],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _tabController.index == 0 ? _importContacts : _createGroup,
+        onPressed: _isImporting
+            ? null
+            : (_tabController.index == 0 ? _importContacts : _createGroup),
         icon: Icon(_tabController.index == 0 ? Icons.contacts : Icons.add),
         label: Text(
           _tabController.index == 0 ? 'Import Contacts' : 'New Group',
@@ -165,11 +189,38 @@ class _FriendsScreenState extends State<FriendsScreen>
       );
     }
 
+    final filtered = friendProvider.friends
+        .where(
+          (friend) =>
+              friend.name.toLowerCase().contains(_friendQuery) ||
+              friend.email.toLowerCase().contains(_friendQuery),
+        )
+        .toList();
     return ListView.builder(
       padding: EdgeInsets.all(16),
-      itemCount: friendProvider.friends.length,
+      itemCount: filtered.length + 2,
       itemBuilder: (context, index) {
-        final friend = friendProvider.friends[index];
+        if (index == 0) {
+          return TextField(
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: 'Search friends',
+            ),
+            onChanged: (value) =>
+                setState(() => _friendQuery = value.trim().toLowerCase()),
+          );
+        }
+        if (index == 1) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              filtered.isEmpty
+                  ? 'No matching friends'
+                  : '${filtered.length} friends',
+            ),
+          );
+        }
+        final friend = filtered[index - 2];
         return Card(
           margin: EdgeInsets.only(bottom: 12),
           child: ListTile(
@@ -229,11 +280,34 @@ class _FriendsScreenState extends State<FriendsScreen>
       );
     }
 
+    final filtered = groupProvider.groups
+        .where((group) => group.name.toLowerCase().contains(_groupQuery))
+        .toList();
     return ListView.builder(
       padding: EdgeInsets.all(16),
-      itemCount: groupProvider.groups.length,
+      itemCount: filtered.length + 2,
       itemBuilder: (context, index) {
-        final group = groupProvider.groups[index];
+        if (index == 0) {
+          return TextField(
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: 'Search groups',
+            ),
+            onChanged: (value) =>
+                setState(() => _groupQuery = value.trim().toLowerCase()),
+          );
+        }
+        if (index == 1) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              filtered.isEmpty
+                  ? 'No matching groups'
+                  : '${filtered.length} groups',
+            ),
+          );
+        }
+        final group = filtered[index - 2];
         return Card(
           margin: EdgeInsets.only(bottom: 12),
           child: ListTile(
@@ -277,7 +351,7 @@ class _FriendsScreenState extends State<FriendsScreen>
       ),
     );
 
-    if (confirm == true) {
+    if (confirm == true && mounted) {
       final authProvider = context.read<AuthProvider>();
       final friendProvider = context.read<FriendProvider>();
 
@@ -314,7 +388,7 @@ class _FriendsScreenState extends State<FriendsScreen>
       ),
     );
 
-    if (confirm == true) {
+    if (confirm == true && mounted) {
       final authProvider = context.read<AuthProvider>();
       final groupProvider = context.read<GroupProvider>();
 
@@ -332,8 +406,14 @@ class _FriendsScreenState extends State<FriendsScreen>
 // Contact selection dialog
 class _ContactSelectionDialog extends StatefulWidget {
   final List<Contact> contacts;
+  final Set<String> existingIds;
+  final Set<String> existingEmails;
 
-  const _ContactSelectionDialog({required this.contacts});
+  const _ContactSelectionDialog({
+    required this.contacts,
+    required this.existingIds,
+    required this.existingEmails,
+  });
 
   @override
   State<_ContactSelectionDialog> createState() =>
@@ -341,38 +421,75 @@ class _ContactSelectionDialog extends StatefulWidget {
 }
 
 class _ContactSelectionDialogState extends State<_ContactSelectionDialog> {
-  final Set<Contact> _selectedContacts = {};
+  final Set<String> _selectedIds = {};
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
+    final contacts =
+        widget.contacts
+            .where(
+              (contact) =>
+                  !widget.existingIds.contains('contact:${contact.id}') &&
+                  !contact.emails.any(
+                    (email) => widget.existingEmails.contains(
+                      email.address.trim().toLowerCase(),
+                    ),
+                  ) &&
+                  (contact.displayName.toLowerCase().contains(_query) ||
+                      contact.emails.any(
+                        (email) => email.address.toLowerCase().contains(_query),
+                      )),
+            )
+            .toList()
+          ..sort(
+            (a, b) => a.displayName.toLowerCase().compareTo(
+              b.displayName.toLowerCase(),
+            ),
+          );
     return AlertDialog(
-      title: Text('Select Contacts'),
+      title: const Text('Import contacts'),
       content: SizedBox(
         width: double.maxFinite,
-        child: ListView.builder(
-          shrinkWrap: true,
-          itemCount: widget.contacts.length,
-          itemBuilder: (context, index) {
-            final contact = widget.contacts[index];
-            final isSelected = _selectedContacts.contains(contact);
+        height: MediaQuery.sizeOf(context).height * 0.55,
+        child: Column(
+          children: [
+            TextField(
+              autofocus: true,
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Search name or email',
+              ),
+              onChanged: (value) =>
+                  setState(() => _query = value.trim().toLowerCase()),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: contacts.length,
+                itemBuilder: (context, index) {
+                  final contact = contacts[index];
+                  final isSelected = _selectedIds.contains(contact.id);
 
-            return CheckboxListTile(
-              title: Text(contact.displayName),
-              subtitle: contact.emails.isNotEmpty
-                  ? Text(contact.emails.first.address)
-                  : null,
-              value: isSelected,
-              onChanged: (value) {
-                setState(() {
-                  if (value == true) {
-                    _selectedContacts.add(contact);
-                  } else {
-                    _selectedContacts.remove(contact);
-                  }
-                });
-              },
-            );
-          },
+                  return CheckboxListTile(
+                    title: Text(contact.displayName),
+                    subtitle: contact.emails.isNotEmpty
+                        ? Text(contact.emails.first.address)
+                        : null,
+                    value: isSelected,
+                    onChanged: (value) {
+                      setState(() {
+                        if (value == true) {
+                          _selectedIds.add(contact.id);
+                        } else {
+                          _selectedIds.remove(contact.id);
+                        }
+                      });
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
       actions: [
@@ -381,10 +498,15 @@ class _ContactSelectionDialogState extends State<_ContactSelectionDialog> {
           child: Text('Cancel'),
         ),
         ElevatedButton(
-          onPressed: _selectedContacts.isEmpty
+          onPressed: _selectedIds.isEmpty
               ? null
-              : () => Navigator.pop(context, _selectedContacts.toList()),
-          child: Text('Import (${_selectedContacts.length})'),
+              : () => Navigator.pop(
+                  context,
+                  widget.contacts
+                      .where((contact) => _selectedIds.contains(contact.id))
+                      .toList(),
+                ),
+          child: Text('Import (${_selectedIds.length})'),
         ),
       ],
     );

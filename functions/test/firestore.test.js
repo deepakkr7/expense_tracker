@@ -31,9 +31,16 @@ test('financial records are isolated; profile enumeration and backend-only write
   await assertSucceeds(setDoc(doc(alice,'unrelated_app_data/example'),{value:1}));
   await assertFails(getDoc(doc(anon,'unrelated_app_data/example')));
   await assertFails(setDoc(doc(alice,`${path}/ai_reports/one`),{reason:'test'}));
+  const transferPath = `${path}/savings_transfers/one`;
+  await assertSucceeds(setDoc(doc(alice,transferPath),{amountMinor:50000}));
+  await assertSucceeds(getDoc(doc(alice,transferPath)));
+  await assertFails(getDoc(doc(bob,transferPath)));
+  await assertFails(setDoc(doc(bob,transferPath),{amountMinor:1}));
+  await assertFails(getDoc(doc(anon,transferPath)));
   await env.withSecurityRulesDisabled(async ctx => {
     await setDoc(doc(ctx.firestore(),'account_lifecycle/alice'),{deleting:true});
   });
   await assertFails(setDoc(doc(alice,`${path}/expenses/two`),{amount:12}));
   await assertFails(getDoc(doc(alice,path)));
+  await assertFails(setDoc(doc(alice,transferPath),{amountMinor:1}));
 });

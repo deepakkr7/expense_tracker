@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/savings_reminder_plan.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -29,8 +30,9 @@ class NotificationService {
       false;
 
   Future<bool> setDailyEnabled(bool enabled) async {
-    if (enabled && !(await Permission.notification.request()).isGranted)
+    if (enabled && !(await Permission.notification.request()).isGranted) {
       return false;
+    }
     if (enabled) {
       await scheduleDailyTenPMReminder();
     } else {
@@ -98,12 +100,14 @@ class NotificationService {
     required String title,
     required String body,
     required DateTime scheduledDate,
+    required bool Function() active,
     bool requestPermission = true,
   }) async {
+    if (!active()) return;
     final permission = requestPermission
         ? await Permission.notification.request()
         : await Permission.notification.status;
-    if (!permission.isGranted) return;
+    if (!permission.isGranted || !active()) return;
     const AndroidNotificationDetails androidPlatformChannelSpecifics =
         AndroidNotificationDetails(
           'bill_reminders',
@@ -139,6 +143,8 @@ class NotificationService {
         notificationDetails: platformChannelSpecifics,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
+      // Logout can finish cancelling notifications while the plugin is busy.
+      if (!active()) await cancelNotification(id);
     } catch (e) {
       // Notifications can be disabled in device settings.
     }
@@ -190,6 +196,63 @@ class NotificationService {
   }
 
   Future<void> cancelAll() => _flutterLocalNotificationsPlugin.cancelAll();
+
+  Future<bool> requestSavingsPermission() async =>
+      (await Permission.notification.request()).isGranted;
+
+  Future<void> syncSavingsReminders(
+    List<SavingsReminderPlan> plan,
+    bool Function() active,
+  ) async {
+    final pending = await _flutterLocalNotificationsPlugin
+        .pendingNotificationRequests();
+    for (final item in pending.where(
+      (item) => item.payload?.startsWith('savings:') == true,
+    )) {
+      if (!active()) return;
+      await cancelNotification(item.id);
+    }
+    if (!active() || !(await Permission.notification.status).isGranted) return;
+    // Leave capacity for daily/bill reminders on platforms with a pending limit.
+    final otherCount = pending
+        .where((item) => item.payload?.startsWith('savings:') != true)
+        .length;
+    final capacity = (60 - otherCount).clamp(0, 40);
+    final used = pending
+        .where((item) => item.payload?.startsWith('savings:') != true)
+        .map((item) => item.id)
+        .toSet();
+    var id = 1800000000;
+    for (final reminder in plan.take(capacity)) {
+      if (!active()) return;
+      while (used.contains(id)) {
+        id++;
+      }
+      final scheduledId = id++;
+      await _flutterLocalNotificationsPlugin.zonedSchedule(
+        id: scheduledId,
+        title: 'A little progress for ${reminder.goal.name}',
+        body:
+            'No deposit recorded this month. Add to your savings goal when you are ready.',
+        scheduledDate: reminder.date,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'savings_reminders',
+            'Savings Reminders',
+            channelDescription: 'Monthly reminders for savings goals',
+            importance: Importance.defaultImportance,
+          ),
+          iOS: DarwinNotificationDetails(),
+        ),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: 'savings:${reminder.goal.id}',
+      );
+      if (!active()) {
+        await cancelNotification(scheduledId);
+        return;
+      }
+    }
+  }
 
   Future<void> cancelNotification(int id) async {
     await _flutterLocalNotificationsPlugin.cancel(id: id);

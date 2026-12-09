@@ -1,0 +1,17 @@
+# Financial data compatibility
+
+## Savings transfers
+
+Each goal can opt into a monthly local deposit reminder with its own day and time. Settings default to off for existing goals. A positive deposit in the scheduled calendar month suppresses that month's reminder even if money is later withdrawn. Completed, deleted, and disabled goals are omitted. Days 29–31 clamp to the final day of shorter months. Scheduling refreshes on startup, app resume, goal changes, and synced transfer changes; permission prompts occur only when a user enables a reminder.
+
+Local scheduling prepares up to twelve months ahead and retains the nearest forty savings notifications, leaving room for existing bill/daily reminders within a sixty-notification budget. Opening the app replenishes the queue. It cannot guarantee delivery after long periods without reopening or suppress a deposit made elsewhere until synced; Android inexact scheduling and device restrictions may delay delivery. Physical-device permission, reboot, month-change, and cancellation checks remain required.
+
+New deposits and withdrawals write an account-owned `savings_transfers` record together with the goal balance in one transaction. Amounts use integer paise. Transfer history survives goal deletion and is removed by recursive account deletion. Existing goal balances are preserved; their earlier deposit dates cannot be reconstructed and do not affect the new monthly cash-flow calculation.
+
+Available balance is this month's income minus expenses minus deposits plus withdrawals. It excludes opening bank balances and is not a bank balance. The spending limit continues to compare expenses only, so savings are never deducted from that limit again. Deploy the updated `firestore.rules` before distributing this feature; the new collection is denied by previously deployed rules. No rules deployment is included in this change.
+
+- `savingsGoal` retains its original meaning. New spending limits use `spendingLimit` and `financialSchemaVersion: 2`. Unversioned profiles are ambiguous, so the app requests explicit limit confirmation rather than converting the old value. Existing budget documents retain their original `income - savings` calculation; newly saved budgets include a separate spending limit.
+- `incomeMonths` stores `YYYY-MM` entries with integer `openingMinor` and `recordedMinor` values. Income record changes and their monthly balances commit in one transaction, including moves across months. Manual income setup sets the opening balance, excluding individually logged income.
+- On legacy profile reads, the app previews monthly recorded income and derives the opening balance for `lastIncomeSetMonth` from the stored total. The first financial write persists this ledger with `incomeLedgerVersion: 1`. Subsequent writes reuse it. If the old month is missing, the current month is used. Historical data remains intact.
+- This preserves the stored total for the legacy income period; it cannot reconstruct balances already corrupted by older versions or determine undocumented historical opening balances. Users should review their base income during rollout.
+- Do not mix old and new clients during verification: older clients do not maintain the monthly ledger. Verify account upgrade, limit confirmation, and income edits on a test account before distributing the release. No remote migration or deployment was performed by this code change.

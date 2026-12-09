@@ -51,16 +51,19 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialAmount != null)
+    if (widget.initialAmount != null) {
       _amountController.text = widget.initialAmount!.toStringAsFixed(2);
+    }
     _descriptionController.text = widget.initialDescription ?? '';
-    if (widget.scanReceipt)
+    if (widget.scanReceipt) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted)
+        if (mounted) {
           ReceiptScanButton(
             onDataExtracted: _handleOCRData,
           ).scanReceipt(context);
+        }
       });
+    }
     // Load friends list
     final authProvider = context.read<AuthProvider>();
     if (authProvider.currentUser != null) {
@@ -170,169 +173,173 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       backgroundColor: Colors.transparent,
       builder: (context) => StatefulBuilder(
         builder: (context, setModalState) {
-          return Container(
+          return SizedBox(
             height: MediaQuery.of(context).size.height * 0.7,
-            decoration: BoxDecoration(
+            child: Material(
               color: Theme.of(context).scaffoldBackgroundColor,
               borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-            ),
-            child: Column(
-              children: [
-                // Handle
-                Container(
-                  margin: EdgeInsets.only(top: 12),
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    borderRadius: BorderRadius.circular(2),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  // Handle
+                  Container(
+                    margin: EdgeInsets.only(top: 12),
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
-                ),
-                SizedBox(height: 16),
+                  SizedBox(height: 16),
 
-                // Title
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Select Friends',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          setState(() {
-                            _selectedFriends = List.from(_selectedFriends);
-                          });
-                          Navigator.pop(context);
-                        },
-                        child: Text('Done'),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Import button
-                if (contacts.isEmpty && !isImportingContacts)
+                  // Title
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                    child: ElevatedButton.icon(
-                      onPressed: () async {
-                        setModalState(() => isImportingContacts = true);
-                        try {
-                          final loadedContacts = await friendProvider
-                              .importContacts();
-                          setModalState(() {
-                            contacts = loadedContacts;
-                            isImportingContacts = false;
-                          });
-                        } catch (e) {
-                          setModalState(() => isImportingContacts = false);
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Error: $e')),
-                            );
-                          }
-                        }
-                      },
-                      icon: Icon(Icons.contact_phone),
-                      label: Text('Import from Contacts'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryColor,
-                        foregroundColor: Colors.white,
-                        minimumSize: Size(double.infinity, 48),
-                      ),
+                    padding: EdgeInsets.symmetric(horizontal: 24),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Select Friends',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              _selectedFriends = List.from(_selectedFriends);
+                            });
+                            Navigator.pop(context);
+                          },
+                          child: Text('Done'),
+                        ),
+                      ],
                     ),
                   ),
 
-                Divider(),
+                  // Import button
+                  if (contacts.isEmpty && !isImportingContacts)
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 8,
+                      ),
+                      child: ElevatedButton.icon(
+                        onPressed: () async {
+                          setModalState(() => isImportingContacts = true);
+                          try {
+                            final loadedContacts = await friendProvider
+                                .importContacts();
+                            setModalState(() {
+                              contacts = loadedContacts;
+                              isImportingContacts = false;
+                            });
+                          } catch (e) {
+                            setModalState(() => isImportingContacts = false);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Error: $e')),
+                              );
+                            }
+                          }
+                        },
+                        icon: Icon(Icons.contact_phone),
+                        label: Text('Import from Contacts'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.primaryColor,
+                          foregroundColor: Colors.white,
+                          minimumSize: Size(double.infinity, 48),
+                        ),
+                      ),
+                    ),
 
-                // Contact/Friend list
-                if (isImportingContacts)
-                  Expanded(child: Center(child: CircularProgressIndicator()))
-                else if (contacts.isEmpty)
-                  Expanded(
-                    child: Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.people_outline,
-                            size: 64,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                          ),
-                          SizedBox(height: 16),
-                          Text(
-                            'Import contacts to split expenses',
-                            style: TextStyle(
+                  Divider(),
+
+                  // Contact/Friend list
+                  if (isImportingContacts)
+                    Expanded(child: Center(child: CircularProgressIndicator()))
+                  else if (contacts.isEmpty)
+                    Expanded(
+                      child: Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.people_outline,
+                              size: 64,
                               color: Theme.of(
                                 context,
                               ).colorScheme.onSurfaceVariant,
                             ),
-                          ),
-                        ],
+                            SizedBox(height: 16),
+                            Text(
+                              'Import contacts to split expenses',
+                              style: TextStyle(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    Expanded(
+                      child: ListView.builder(
+                        padding: EdgeInsets.symmetric(horizontal: 24),
+                        itemCount: contacts.length,
+                        itemBuilder: (context, index) {
+                          final contact = contacts[index];
+                          final contactName = contact.displayName;
+                          final contactEmail = contact.emails.isNotEmpty
+                              ? contact.emails.first.address
+                              : '';
+
+                          // Check if already selected
+                          final isSelected = _selectedFriends.any(
+                            (f) => f.name == contactName,
+                          );
+
+                          return CheckboxListTile(
+                            value: isSelected,
+                            onChanged: (bool? value) async {
+                              if (value == true) {
+                                // Add friend on-the-fly
+                                final newFriend = await friendProvider
+                                    .addFriendFromContact(
+                                      authProvider.currentUser!.id,
+                                      contact,
+                                    );
+
+                                setState(() {
+                                  _selectedFriends.add(newFriend);
+                                });
+                                setModalState(() {});
+                              } else {
+                                setState(() {
+                                  _selectedFriends.removeWhere(
+                                    (f) => f.name == contactName,
+                                  );
+                                });
+                                setModalState(() {});
+                              }
+                            },
+                            title: Text(contactName),
+                            subtitle: contactEmail.isNotEmpty
+                                ? Text(contactEmail)
+                                : null,
+                            secondary: CircleAvatar(
+                              child: Text(contactName[0].toUpperCase()),
+                            ),
+                          );
+                        },
                       ),
                     ),
-                  )
-                else
-                  Expanded(
-                    child: ListView.builder(
-                      padding: EdgeInsets.symmetric(horizontal: 24),
-                      itemCount: contacts.length,
-                      itemBuilder: (context, index) {
-                        final contact = contacts[index];
-                        final contactName = contact.displayName;
-                        final contactEmail = contact.emails.isNotEmpty
-                            ? contact.emails.first.address
-                            : '';
-
-                        // Check if already selected
-                        final isSelected = _selectedFriends.any(
-                          (f) => f.name == contactName,
-                        );
-
-                        return CheckboxListTile(
-                          value: isSelected,
-                          onChanged: (bool? value) async {
-                            if (value == true) {
-                              // Add friend on-the-fly
-                              final newFriend = await friendProvider
-                                  .addFriendFromContact(
-                                    authProvider.currentUser!.id,
-                                    contact,
-                                  );
-
-                              setState(() {
-                                _selectedFriends.add(newFriend);
-                              });
-                              setModalState(() {});
-                            } else {
-                              setState(() {
-                                _selectedFriends.removeWhere(
-                                  (f) => f.name == contactName,
-                                );
-                              });
-                              setModalState(() {});
-                            }
-                          },
-                          title: Text(contactName),
-                          subtitle: contactEmail.isNotEmpty
-                              ? Text(contactEmail)
-                              : null,
-                          secondary: CircleAvatar(
-                            child: Text(contactName[0].toUpperCase()),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-              ],
+                ],
+              ),
             ),
           );
         },
@@ -369,7 +376,6 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         builder: (context) => ZeroBudgetWarningDialog(
           category: _selectedCategory!,
           amount: amount,
-          onIgnoreAndContinue: () {},
         ),
       );
 
@@ -411,7 +417,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
 
       // Get limit and current total to check after adding
       final currentTotal = expenseProvider.monthlyTotal;
-      final limit = authProvider.currentUser?.savingsGoal ?? 0.0;
+      final limit = authProvider.currentUser?.effectiveSpendingLimit ?? 0.0;
 
       await expenseProvider.addExpense(expense);
       if (widget.isIncome) await authProvider.refreshUser();
@@ -419,9 +425,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       // Notification check
       if (!widget.isIncome && authProvider.currentUser != null && limit > 0) {
         final newTotal = currentTotal + amount;
-        if (newTotal > limit && currentTotal <= limit) {
-          NotificationService().showLimitExceededNotification(limit, newTotal);
-        } else if (newTotal > limit) {
+        if (newTotal > limit) {
           NotificationService().showLimitExceededNotification(limit, newTotal);
         }
       }
@@ -479,7 +483,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
 
             // Category Dropdown - Fixed for dark mode
             DropdownButtonFormField<String>(
-              value: _selectedCategory,
+              initialValue: _selectedCategory,
               decoration: InputDecoration(labelText: 'Category *'),
               dropdownColor: isDark
                   ? Theme.of(context).colorScheme.surface
@@ -605,7 +609,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                 decoration: BoxDecoration(
                   color: isDark
                       ? Theme.of(context).colorScheme.surface
-                      : AppTheme.primaryColor.withOpacity(0.05),
+                      : AppTheme.primaryColor.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: _isSplitExpense

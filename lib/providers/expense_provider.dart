@@ -1,9 +1,69 @@
 import 'session_notifier.dart';
 import '../data/models/expense_model.dart';
 import '../data/repositories/expense_repository.dart';
+import '../core/utils/money.dart';
 
 class ExpenseProvider extends SessionNotifier {
-  final ExpenseRepository _expenseRepository = ExpenseRepository();
+  final ExpenseRepository _expenseRepository;
+
+  ExpenseProvider({ExpenseRepository? repository})
+    : _expenseRepository = repository ?? ExpenseRepository();
+
+  Map<DateTime, double> _monthlyTrend = {};
+  bool _trendLoading = false;
+  String? _trendError;
+  int _trendRevision = 0;
+
+  Map<DateTime, double> get monthlyTrend => _monthlyTrend;
+  bool get trendLoading => _trendLoading;
+  String? get trendError => _trendError;
+
+  void loadMonthlyTrend(String userId, DateTime endMonth) {
+    final revision = ++_trendRevision;
+    _monthlyTrend = {};
+    _trendLoading = true;
+    _trendError = null;
+    watch(
+      'trend',
+      _expenseRepository
+          .getExpenseTrendStream(userId, endMonth)
+          .listen(
+            (expenses) {
+              if (revision != _trendRevision) return;
+              final totals = <DateTime, int>{
+                for (var offset = 5; offset >= 0; offset--)
+                  DateTime(endMonth.year, endMonth.month - offset): 0,
+              };
+              for (final expense in expenses) {
+                if (expense.isIncome) continue;
+                final month = DateTime(expense.date.year, expense.date.month);
+                if (totals.containsKey(month)) {
+                  totals[month] = totals[month]! + Money.minor(expense.amount);
+                }
+              }
+              _monthlyTrend = totals.map(
+                (month, amount) => MapEntry(month, amount / 100),
+              );
+              _trendLoading = false;
+              _trendError = null;
+              notifyListeners();
+            },
+            onError: (Object error) {
+              if (revision != _trendRevision) return;
+              _trendLoading = false;
+              _trendError =
+                  'Could not load spending history. Please try again.';
+              notifyListeners();
+            },
+          ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _trendRevision++;
+    super.dispose();
+  }
 
   List<ExpenseModel> _expenses = []; // Stores monthly expenses
   List<ExpenseModel> _allExpenses = []; // Stores all time expenses
@@ -129,55 +189,9 @@ class ExpenseProvider extends SessionNotifier {
     );
   }
 
-  // Load category totals for current month
-  Future<void> loadCategoryTotals(String userId, DateTime month) async {
-    try {
-      _categoryTotals = await _expenseRepository.getCategoryTotals(
-        userId,
-        month,
-      );
-      _monthlyTotal = _categoryTotals.values.fold(
-        0.0,
-        (sum, amount) => sum + amount,
-      );
-      notifyListeners();
-    } catch (e) {
-      _errorMessage = e.toString();
-      notifyListeners();
-    }
-  }
-
-  // Get expenses for a specific category
-  void loadExpensesByCategory(String userId, String category) {
-    watch(
-      'stream2',
-      _expenseRepository
-          .getExpensesByCategoryStream(userId, category)
-          .listen(
-            (expenses) {
-              _expenses = expenses;
-              notifyListeners();
-            },
-            onError: (error) {
-              _errorMessage = error.toString();
-              notifyListeners();
-            },
-          ),
-    );
-  }
-
   // Clear error message
   void clearError() {
     _errorMessage = null;
-    notifyListeners();
-  }
-
-  // Clear expenses
-  void clearExpenses() {
-    _expenses = [];
-    _allExpenses = [];
-    _categoryTotals = {};
-    _monthlyTotal = 0.0;
     notifyListeners();
   }
 }

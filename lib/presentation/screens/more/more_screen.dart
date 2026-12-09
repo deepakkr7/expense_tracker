@@ -247,52 +247,34 @@ class MoreScreen extends StatelessWidget {
           title: Text('Select Theme'),
           content: Consumer<ThemeProvider>(
             builder: (context, themeProvider, _) {
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  RadioListTile<ThemeMode>(
-                    title: Text('System Default'),
-                    value: ThemeMode.system,
-                    groupValue: themeProvider.themeMode,
-                    activeColor: AppTheme.primaryColor,
-                    onChanged: (value) {
-                      if (value != null) {
-                        Navigator.pop(ctx);
-                        Future.microtask(
-                          () => themeProvider.setThemeMode(value),
-                        );
-                      }
-                    },
-                  ),
-                  RadioListTile<ThemeMode>(
-                    title: Text('Light Mode'),
-                    value: ThemeMode.light,
-                    groupValue: themeProvider.themeMode,
-                    activeColor: AppTheme.primaryColor,
-                    onChanged: (value) {
-                      if (value != null) {
-                        Navigator.pop(ctx);
-                        Future.microtask(
-                          () => themeProvider.setThemeMode(value),
-                        );
-                      }
-                    },
-                  ),
-                  RadioListTile<ThemeMode>(
-                    title: Text('Dark Mode'),
-                    value: ThemeMode.dark,
-                    groupValue: themeProvider.themeMode,
-                    activeColor: AppTheme.primaryColor,
-                    onChanged: (value) {
-                      if (value != null) {
-                        Navigator.pop(ctx);
-                        Future.microtask(
-                          () => themeProvider.setThemeMode(value),
-                        );
-                      }
-                    },
-                  ),
-                ],
+              return RadioGroup<ThemeMode>(
+                groupValue: themeProvider.themeMode,
+                onChanged: (value) {
+                  if (value != null) {
+                    Navigator.pop(ctx);
+                    Future.microtask(() => themeProvider.setThemeMode(value));
+                  }
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RadioListTile<ThemeMode>(
+                      title: Text('System Default'),
+                      value: ThemeMode.system,
+                      activeColor: AppTheme.primaryColor,
+                    ),
+                    RadioListTile<ThemeMode>(
+                      title: Text('Light Mode'),
+                      value: ThemeMode.light,
+                      activeColor: AppTheme.primaryColor,
+                    ),
+                    RadioListTile<ThemeMode>(
+                      title: Text('Dark Mode'),
+                      value: ThemeMode.dark,
+                      activeColor: AppTheme.primaryColor,
+                    ),
+                  ],
+                ),
               );
             },
           ),
@@ -328,7 +310,7 @@ class MoreScreen extends StatelessWidget {
       leading: Container(
         padding: EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
+          color: color.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Icon(icon, color: color, size: 24),

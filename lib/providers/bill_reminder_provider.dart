@@ -2,10 +2,19 @@ import 'session_notifier.dart';
 import '../data/models/bill_reminder_model.dart';
 import '../data/repositories/bill_reminder_repository.dart';
 import '../core/services/notification_service.dart';
-import 'expense_provider.dart';
 
 class BillReminderProvider extends SessionNotifier {
-  final BillReminderRepository _repository = BillReminderRepository();
+  final BillReminderRepository _repository;
+  bool _closed = false;
+
+  BillReminderProvider({BillReminderRepository? repository})
+    : _repository = repository ?? BillReminderRepository();
+
+  @override
+  void dispose() {
+    _closed = true;
+    super.dispose();
+  }
 
   List<BillReminderModel> _bills = [];
   List<BillReminderModel> _upcomingBills = [];
@@ -93,7 +102,6 @@ class BillReminderProvider extends SessionNotifier {
   // Mark bill as paid and optionally create expense
   Future<void> markBillAsPaid(
     BillReminderModel bill,
-    ExpenseProvider expenseProvider,
     String userId, {
     bool createExpense = true,
   }) async {
@@ -137,6 +145,7 @@ class BillReminderProvider extends SessionNotifier {
     bool requestPermission = true,
   }) async {
     try {
+      if (_closed) return;
       if (bill.isPaid) {
         await NotificationService().cancelNotification(notificationId(bill.id));
         return;
@@ -144,9 +153,11 @@ class BillReminderProvider extends SessionNotifier {
 
       final reminderDate = bill.reminderDateTime;
       await NotificationService().cancelNotification(notificationId(bill.id));
+      if (_closed) return;
 
       if (reminderDate.isAfter(DateTime.now())) {
         await NotificationService().scheduleBillReminder(
+          active: () => !_closed,
           requestPermission: requestPermission,
           id: notificationId(bill.id),
           title: 'Reminder: ${bill.billName}',
@@ -162,6 +173,7 @@ class BillReminderProvider extends SessionNotifier {
         bill.reminderMinute,
       ).isAfter(DateTime.now())) {
         await NotificationService().scheduleBillReminder(
+          active: () => !_closed,
           requestPermission: requestPermission,
           id: notificationId(bill.id),
           title: 'Bill Due: ${bill.billName}',
@@ -192,6 +204,7 @@ class BillReminderProvider extends SessionNotifier {
 
   Future<void> refreshReminders() async {
     for (final bill in _bills) {
+      if (_closed) return;
       await _scheduleNotification(bill, requestPermission: false);
     }
   }

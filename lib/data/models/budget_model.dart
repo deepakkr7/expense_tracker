@@ -5,6 +5,7 @@ class BudgetModel extends Equatable {
   final String userId;
   final double monthlyIncome;
   final double savingsGoal;
+  final double? spendingLimit;
   final Map<String, double> categoryBudgets; // category -> budget amount
   final DateTime month; // First day of the month
 
@@ -13,12 +14,13 @@ class BudgetModel extends Equatable {
     required this.userId,
     required this.monthlyIncome,
     required this.savingsGoal,
+    this.spendingLimit,
     required this.categoryBudgets,
     required this.month,
   });
 
   // Calculate total budget (income - savings)
-  double get totalBudget => monthlyIncome - savingsGoal;
+  double get totalBudget => spendingLimit ?? monthlyIncome - savingsGoal;
 
   // Convert to Map for Firestore
   Map<String, dynamic> toMap() {
@@ -27,6 +29,7 @@ class BudgetModel extends Equatable {
       'userId': userId,
       'monthlyIncome': monthlyIncome,
       'savingsGoal': savingsGoal,
+      if (spendingLimit != null) 'spendingLimit': spendingLimit,
       'categoryBudgets': categoryBudgets,
       'month': month.toIso8601String(),
     };
@@ -39,6 +42,7 @@ class BudgetModel extends Equatable {
       userId: map['userId'] ?? '',
       monthlyIncome: (map['monthlyIncome'] ?? 0.0).toDouble(),
       savingsGoal: (map['savingsGoal'] ?? 0.0).toDouble(),
+      spendingLimit: (map['spendingLimit'] as num?)?.toDouble(),
       categoryBudgets: Map<String, double>.from(map['categoryBudgets'] ?? {}),
       month: DateTime.parse(map['month']),
     );
@@ -50,6 +54,7 @@ class BudgetModel extends Equatable {
     String? userId,
     double? monthlyIncome,
     double? savingsGoal,
+    double? spendingLimit,
     Map<String, double>? categoryBudgets,
     DateTime? month,
   }) {
@@ -58,6 +63,7 @@ class BudgetModel extends Equatable {
       userId: userId ?? this.userId,
       monthlyIncome: monthlyIncome ?? this.monthlyIncome,
       savingsGoal: savingsGoal ?? this.savingsGoal,
+      spendingLimit: spendingLimit ?? this.spendingLimit,
       categoryBudgets: categoryBudgets ?? this.categoryBudgets,
       month: month ?? this.month,
     );
@@ -69,6 +75,7 @@ class BudgetModel extends Equatable {
     userId,
     monthlyIncome,
     savingsGoal,
+    spendingLimit,
     categoryBudgets,
     month,
   ];

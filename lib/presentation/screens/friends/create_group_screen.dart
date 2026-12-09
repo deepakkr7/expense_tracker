@@ -20,6 +20,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
   String _selectedEmoji = GroupEmojis.roommates;
   final Set<String> _selectedFriendIds = {};
   bool _isLoading = false;
+  String _memberQuery = '';
 
   @override
   void dispose() {
@@ -122,7 +123,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                       padding: EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? AppTheme.primaryColor.withOpacity(0.2)
+                            ? AppTheme.primaryColor.withValues(alpha: 0.2)
                             : Theme.of(
                                 context,
                               ).colorScheme.surfaceContainerHighest,
@@ -144,6 +145,15 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
               // Member Selection
               Text('Select Members', style: TextStyle(fontSize: 16)),
               SizedBox(height: 12),
+              TextField(
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  hintText: 'Search friends',
+                ),
+                onChanged: (value) =>
+                    setState(() => _memberQuery = value.trim().toLowerCase()),
+              ),
+              Text('${_selectedFriendIds.length} selected'),
 
               if (friendProvider.friends.isEmpty)
                 Container(
@@ -163,25 +173,31 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                   ),
                 )
               else
-                ...friendProvider.friends.map((friend) {
-                  final isSelected = _selectedFriendIds.contains(friend.id);
-                  return CheckboxListTile(
-                    title: Text(friend.name),
-                    subtitle: friend.email.isNotEmpty
-                        ? Text(friend.email)
-                        : null,
-                    value: isSelected,
-                    onChanged: (value) {
-                      setState(() {
-                        if (value == true) {
-                          _selectedFriendIds.add(friend.id);
-                        } else {
-                          _selectedFriendIds.remove(friend.id);
-                        }
-                      });
-                    },
-                  );
-                }),
+                ...friendProvider.friends
+                    .where(
+                      (friend) =>
+                          friend.name.toLowerCase().contains(_memberQuery) ||
+                          friend.email.toLowerCase().contains(_memberQuery),
+                    )
+                    .map((friend) {
+                      final isSelected = _selectedFriendIds.contains(friend.id);
+                      return CheckboxListTile(
+                        title: Text(friend.name),
+                        subtitle: friend.email.isNotEmpty
+                            ? Text(friend.email)
+                            : null,
+                        value: isSelected,
+                        onChanged: (value) {
+                          setState(() {
+                            if (value == true) {
+                              _selectedFriendIds.add(friend.id);
+                            } else {
+                              _selectedFriendIds.remove(friend.id);
+                            }
+                          });
+                        },
+                      );
+                    }),
 
               SizedBox(height: 32),
 

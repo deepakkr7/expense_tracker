@@ -90,22 +90,4 @@ class SplitExpenseRepository {
       throw Exception('Failed to mark as settled: $e');
     }
   }
-
-  // Get pending split expenses (not fully settled)
-  Stream<List<SplitExpenseModel>> getPendingSplitExpensesStream(String userId) {
-    return _getUserSplitExpensesCollection(
-      userId,
-    ).orderBy('date', descending: true).snapshots().map((snapshot) {
-      return snapshot.docs
-          .map(
-            (doc) =>
-                SplitExpenseModel.fromMap(doc.data() as Map<String, dynamic>),
-          )
-          .where((split) {
-            // Check if not all settled
-            return split.settled.values.any((isSettled) => !isSettled);
-          })
-          .toList();
-    });
-  }
 }

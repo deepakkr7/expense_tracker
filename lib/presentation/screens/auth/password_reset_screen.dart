@@ -35,11 +35,12 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
       await reset(_email.text.trim());
       if (mounted) setState(() => _sent = true);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error =
               'Could not send the link. Check your connection and try again.',
         );
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }

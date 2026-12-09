@@ -187,7 +187,7 @@ class _BorrowedMoneyScreenState extends State<BorrowedMoneyScreen> {
                                 CircleAvatar(
                                   radius: 28,
                                   backgroundColor: AppTheme.primaryColor
-                                      .withOpacity(0.1),
+                                      .withValues(alpha: 0.1),
                                   child: Text(
                                     personName[0].toUpperCase(),
                                     style: TextStyle(
@@ -398,8 +398,8 @@ class _BorrowedMoneyScreenState extends State<BorrowedMoneyScreen> {
                   padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
                     color: transaction.isPaid
-                        ? Colors.green.withOpacity(0.1)
-                        : Colors.red.withOpacity(0.1),
+                        ? Colors.green.withValues(alpha: 0.1)
+                        : Colors.red.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(

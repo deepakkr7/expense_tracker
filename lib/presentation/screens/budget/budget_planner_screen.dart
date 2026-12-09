@@ -32,7 +32,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
     super.initState();
     _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month, 1);
     // Initialize controllers for each category
-    for (var category in AppConstants.expenseCategories) {
+    for (var category in AppConstants.budgetCategories) {
       _categoryControllers[category] = TextEditingController();
     }
     _loadInitialData();
@@ -59,7 +59,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
     final authProvider = context.read<AuthProvider>();
     final user = authProvider.currentUser;
 
-    if (user == null || user.savingsGoal <= 0) {
+    if (user == null || user.effectiveSpendingLimit <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Please set your Monthly Limit in Profile first'),
@@ -68,7 +68,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
       return;
     }
 
-    final limit = user.savingsGoal;
+    final limit = user.effectiveSpendingLimit;
     final income = user.monthlyIncome;
 
     // Get unpaid debt total
@@ -81,7 +81,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
     String debtStrategy = 'balanced';
     if (_totalUnpaidDebt > 0) {
       final selectedStrategy = await _showDebtStrategyDialog(_totalUnpaidDebt);
-      if (selectedStrategy == null) return; // User cancelled the dialog
+      if (selectedStrategy == null || !mounted) return;
       debtStrategy = selectedStrategy;
     }
 
@@ -128,7 +128,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
 
           // Update text controllers with suggested values
           _suggestedBudget.forEach((category, amount) {
-            _categoryControllers[category]?.text = amount.toStringAsFixed(0);
+            _categoryControllers[category]?.text = amount.toStringAsFixed(2);
           });
         });
         if (budgetProvider.errorMessage != null) {
@@ -195,7 +195,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
       if (_isEditing) {
         // Populate controllers with current values
         _suggestedBudget.forEach((category, amount) {
-          _categoryControllers[category]?.text = amount.toStringAsFixed(0);
+          _categoryControllers[category]?.text = amount.toStringAsFixed(2);
         });
       } else {
         // Update suggested budget from controllers
@@ -214,14 +214,14 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
     final budgetProvider = context.read<BudgetProvider>();
     final user = authProvider.currentUser;
 
-    if (user == null || user.savingsGoal <= 0) {
+    if (user == null || user.effectiveSpendingLimit <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Please set your Monthly Limit in Profile')),
       );
       return;
     }
 
-    final limit = user.savingsGoal;
+    final limit = user.effectiveSpendingLimit;
 
     // Update budget from controllers if in edit mode
     if (_isEditing) {
@@ -311,7 +311,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
     AuthProvider authProvider,
     BudgetProvider budgetProvider,
     double income,
-    double savingsGoal,
+    double spendingLimit,
   ) async {
     final targetMonth = _selectedMonth;
 
@@ -320,6 +320,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
       authProvider.currentUser!.id,
       targetMonth,
     );
+    if (!mounted) return;
 
     if (existingBudget != null) {
       // Ask for confirmation to replace
@@ -362,7 +363,8 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
       id: budgetId,
       userId: authProvider.currentUser!.id,
       monthlyIncome: income,
-      savingsGoal: savingsGoal,
+      savingsGoal: authProvider.currentUser!.savingsGoal,
+      spendingLimit: spendingLimit,
       categoryBudgets: _suggestedBudget,
       month: targetMonth,
     );
@@ -546,7 +548,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
             Container(
               padding: EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppTheme.primaryColor.withOpacity(0.1),
+                color: AppTheme.primaryColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -571,7 +573,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
             SizedBox(height: 24),
 
             Text(
-              'Your Monthly Limit: ₹${context.read<AuthProvider>().currentUser?.savingsGoal.toStringAsFixed(0) ?? 0}',
+              'Your Monthly Limit: ₹${context.read<AuthProvider>().currentUser?.effectiveSpendingLimit.toStringAsFixed(0) ?? 0}',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
@@ -636,7 +638,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
                     leading: Container(
                       padding: EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: color.withOpacity(0.1),
+                        color: color.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(icon, color: color, size: 24),

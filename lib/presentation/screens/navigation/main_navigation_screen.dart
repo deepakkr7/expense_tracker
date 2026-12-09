@@ -1,6 +1,7 @@
 import 'package:provider/provider.dart';
 import '../../../providers/bill_reminder_provider.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../providers/savings_goal_provider.dart';
 import '../../../core/services/notification_service.dart';
 import '../expense/add_expense_screen.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +30,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       if (!mounted) return;
       final id = context.read<AuthProvider>().currentUser?.id;
       if (id != null) context.read<BillReminderProvider>().loadBills(id);
+      if (id != null) context.read<SavingsGoalProvider>().loadGoals(id);
     });
   }
 
@@ -46,6 +48,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   Future<void> _refreshReminders() async {
     await NotificationService().refreshTimeZone();
     if (mounted) await context.read<BillReminderProvider>().refreshReminders();
+    if (mounted) await context.read<SavingsGoalProvider>().refreshReminders();
   }
 
   int _currentIndex = 0;
@@ -121,7 +124,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
               end: Alignment.bottomRight,
               colors: [
                 AppTheme.primaryColor,
-                AppTheme.primaryColor.withOpacity(0.8),
+                AppTheme.primaryColor.withValues(alpha: 0.8),
               ],
             ),
           ),

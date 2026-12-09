@@ -217,7 +217,7 @@ class _EditBorrowedMoneyScreenState extends State<EditBorrowedMoneyScreen> {
                 onChanged: (value) {
                   setState(() => _isPaid = value);
                 },
-                activeColor: AppTheme.successColor,
+                activeThumbColor: AppTheme.successColor,
               ),
               const SizedBox(height: 40),
 

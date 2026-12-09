@@ -36,7 +36,8 @@ class _MonthlyIncomeScreenState extends State<MonthlyIncomeScreen>
           CurvedAnimation(parent: _animationController, curve: Curves.easeOut),
         );
 
-    final income = context.read<AuthProvider>().currentUser?.monthlyIncome ?? 0;
+    final income =
+        context.read<AuthProvider>().currentUser?.lastEnteredIncome ?? 0;
     if (income > 0) _incomeController.text = income.toStringAsFixed(2);
     _animationController.forward();
   }
@@ -56,10 +57,11 @@ class _MonthlyIncomeScreenState extends State<MonthlyIncomeScreen>
       await auth.updateUser(user.copyWith(incomeSetupCompleted: true));
       if (mounted) Navigator.pushReplacementNamed(context, '/home');
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not save. Please try again.')),
         );
+      }
     }
   }
 
@@ -94,8 +96,8 @@ class _MonthlyIncomeScreenState extends State<MonthlyIncomeScreen>
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              AppTheme.primaryColor.withOpacity(0.1),
-              AppTheme.secondaryColor.withOpacity(0.1),
+              AppTheme.primaryColor.withValues(alpha: 0.1),
+              AppTheme.secondaryColor.withValues(alpha: 0.1),
             ],
           ),
         ),
@@ -142,7 +144,7 @@ class _MonthlyIncomeScreenState extends State<MonthlyIncomeScreen>
 
                           // Question
                           Text(
-                            'What is your $monthName income?',
+                            'What is your $monthName base income? Exclude income you log separately.',
                             style: Theme.of(context).textTheme.displaySmall
                                 ?.copyWith(
                                   color: Theme.of(
@@ -261,7 +263,13 @@ class _MonthlyIncomeScreenState extends State<MonthlyIncomeScreen>
 class MonthlySavingsScreen extends StatefulWidget {
   final double monthlyIncome;
 
-  const MonthlySavingsScreen({super.key, required this.monthlyIncome});
+  final bool confirmLimitOnly;
+
+  const MonthlySavingsScreen({
+    super.key,
+    required this.monthlyIncome,
+    this.confirmLimitOnly = false,
+  });
 
   @override
   State<MonthlySavingsScreen> createState() => _MonthlySavingsScreenState();
@@ -324,12 +332,15 @@ class _MonthlySavingsScreenState extends State<MonthlySavingsScreen>
       if (user != null) {
         final updatedUser = user.copyWith(
           monthlyIncome: widget.monthlyIncome,
-          savingsGoal: savingsMinor / 100,
+          spendingLimit: savingsMinor / 100,
           lastIncomeSetMonth: DateTime.now(),
           incomeSetupCompleted: true,
         );
 
-        await authProvider.updateUser(updatedUser);
+        await authProvider.updateUser(
+          updatedUser,
+          updateIncome: !widget.confirmLimitOnly,
+        );
 
         if (mounted) {
           Navigator.pushReplacementNamed(context, '/home');
@@ -359,8 +370,8 @@ class _MonthlySavingsScreenState extends State<MonthlySavingsScreen>
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              AppTheme.accentColor.withOpacity(0.1),
-              AppTheme.successColor.withOpacity(0.1),
+              AppTheme.accentColor.withValues(alpha: 0.1),
+              AppTheme.successColor.withValues(alpha: 0.1),
             ],
           ),
         ),
@@ -385,7 +396,9 @@ class _MonthlySavingsScreenState extends State<MonthlySavingsScreen>
                     SizedBox(height: 16),
 
                     Text(
-                      'What is your $monthName monthly limit?',
+                      widget.confirmLimitOnly
+                          ? 'Confirm your monthly spending limit. Your previous savings target has not been converted.'
+                          : 'What is your $monthName monthly limit?',
                       style: Theme.of(context).textTheme.displaySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -415,7 +428,7 @@ class _MonthlySavingsScreenState extends State<MonthlySavingsScreen>
                     Container(
                       padding: EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: AppTheme.successColor.withOpacity(0.1),
+                        color: AppTheme.successColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(

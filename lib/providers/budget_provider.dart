@@ -3,6 +3,7 @@ import '../data/models/budget_model.dart';
 import '../data/repositories/budget_repository.dart';
 import '../core/services/deepseek_service.dart';
 import '../core/constants/app_constants.dart';
+import '../core/utils/fallback_budget.dart';
 
 class BudgetProvider extends SessionNotifier {
   final BudgetRepository _budgetRepository = BudgetRepository();
@@ -122,46 +123,24 @@ class BudgetProvider extends SessionNotifier {
         limit: availableLimit,
         debt: unpaidDebt,
         bills: upcomingBillsByCategory,
-        categories: AppConstants.expenseCategories,
+        categories: AppConstants.budgetCategories,
         debtStrategy: debtStrategy,
       );
     } catch (e) {
-      double availableForExpenses = availableLimit;
+      final fallback = FallbackBudget.generate(
+        limit: availableLimit,
+        debt: unpaidDebt,
+        bills: upcomingBillsByCategory,
+        strategy: debtStrategy,
+      );
+      _suggestedBudget = fallback.allocations;
       _errorMessage =
           'AI is unavailable or disabled. Showing a rule-based budget suggestion.';
-
-      // Deduct bills
-      upcomingBillsByCategory.forEach((category, amount) {
-        availableForExpenses -= amount;
-      });
-
-      if (unpaidDebt > 0) {
-        availableForExpenses -= unpaidDebt;
+      if (fallback.shortfall > 0) {
+        _errorMessage =
+            'Bills and selected debt repayments exceed your spending limit by '
+            '₹${fallback.shortfall.toStringAsFixed(2)}. Increase the limit or reduce commitments.';
       }
-
-      _suggestedBudget = _budgetRepository.generateSuggestedBudget(
-        availableForExpenses < 0 ? 0 : availableForExpenses,
-        0,
-      );
-
-      if (unpaidDebt > 0) {
-        if (debtStrategy == 'aggressive') {
-          _suggestedBudget['Debt Repayment'] = unpaidDebt; // Borrowed money
-        } else if (debtStrategy == 'balanced') {
-          _suggestedBudget['Debt Repayment'] = unpaidDebt > 0
-              ? (unpaidDebt * 0.5)
-              : 0;
-        } else {
-          _suggestedBudget['Debt Repayment'] = unpaidDebt > 0
-              ? (unpaidDebt * 0.1)
-              : 0;
-        }
-      }
-
-      // Assign explicitly categorized bills
-      upcomingBillsByCategory.forEach((category, amount) {
-        _suggestedBudget[category] = amount;
-      });
     }
 
     _isLoading = false;

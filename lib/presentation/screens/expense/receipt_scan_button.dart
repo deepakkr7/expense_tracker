@@ -48,7 +48,7 @@ class ReceiptScanButton extends StatelessWidget {
       );
     } catch (_) {
       closeLoading();
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
@@ -56,6 +56,7 @@ class ReceiptScanButton extends StatelessWidget {
             ),
           ),
         );
+      }
     } finally {
       service?.dispose();
     }
@@ -68,12 +69,12 @@ class ReceiptScanButton extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AppTheme.primaryColor.withOpacity(0.1),
-            AppTheme.primaryColor.withOpacity(0.05),
+            AppTheme.primaryColor.withValues(alpha: 0.1),
+            AppTheme.primaryColor.withValues(alpha: 0.05),
           ],
         ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.primaryColor.withOpacity(0.3)),
+        border: Border.all(color: AppTheme.primaryColor.withValues(alpha: 0.3)),
       ),
       child: InkWell(
         onTap: () => scanReceipt(context),

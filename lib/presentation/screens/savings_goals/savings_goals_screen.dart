@@ -6,6 +6,7 @@ import '../../../data/models/savings_goal_model.dart';
 import '../../../core/theme/app_theme.dart';
 import 'add_savings_goal_screen.dart';
 import 'savings_goal_detail_screen.dart';
+import '../../widgets/savings_history.dart';
 
 class SavingsGoalsScreen extends StatefulWidget {
   const SavingsGoalsScreen({super.key});
@@ -18,7 +19,9 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
   @override
   void initState() {
     super.initState();
-    _loadGoals();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadGoals();
+    });
   }
 
   void _loadGoals() {
@@ -39,13 +42,40 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
       body: savingsProvider.isLoading
           ? Center(child: CircularProgressIndicator())
           : savingsProvider.goals.isEmpty
-          ? _buildEmptyState()
+          ? SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  const Text('No savings goals'),
+                  TextButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AddSavingsGoalScreen(),
+                      ),
+                    ),
+                    child: const Text('Create a goal'),
+                  ),
+                  SavingsHistory(
+                    transfers: savingsProvider.transfers,
+                    loaded: savingsProvider.historyLoaded,
+                    error: savingsProvider.historyError,
+                  ),
+                ],
+              ),
+            )
           : SingleChildScrollView(
               padding: EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Total Progress Card
+                  SavingsHistory(
+                    transfers: savingsProvider.transfers,
+                    loaded: savingsProvider.historyLoaded,
+                    error: savingsProvider.historyError,
+                  ),
+                  const SizedBox(height: 24),
                   _buildTotalProgressCard(savingsProvider),
                   SizedBox(height: 24),
 
@@ -83,7 +113,7 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.green.withOpacity(0.2),
+                            color: Colors.green.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
@@ -122,37 +152,6 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.savings_outlined,
-            size: 80,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          SizedBox(height: 16),
-          Text(
-            'No Savings Goals Yet',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Create your first goal to start saving!',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildTotalProgressCard(SavingsGoalProvider provider) {
     return Container(
       width: double.infinity,
@@ -174,7 +173,7 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
                   Text(
                     'Total Saved',
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withValues(alpha: 0.9),
                       fontSize: 14,
                     ),
                   ),
@@ -195,7 +194,7 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
                   Text(
                     'Total Target',
                     style: TextStyle(
-                      color: Colors.white.withOpacity(0.9),
+                      color: Colors.white.withValues(alpha: 0.9),
                       fontSize: 14,
                     ),
                   ),
@@ -217,7 +216,7 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
             borderRadius: BorderRadius.circular(10),
             child: LinearProgressIndicator(
               value: provider.totalProgress,
-              backgroundColor: Colors.white.withOpacity(0.3),
+              backgroundColor: Colors.white.withValues(alpha: 0.3),
               valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
               minHeight: 8,
             ),
@@ -263,7 +262,7 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
                   Container(
                     padding: EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: progressColor.withOpacity(0.1),
+                      color: progressColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(

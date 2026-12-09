@@ -1,3 +1,4 @@
+import '../../widgets/bill_recurrence_fields.dart';
 import '../../widgets/bill_reminder_time_field.dart';
 import '../../../core/utils/validators.dart';
 import 'package:flutter/material.dart';
@@ -94,7 +95,9 @@ class _EditBillReminderScreenState extends State<EditBillReminderScreen> {
         reminderDaysBefore: _reminderDaysBefore,
         reminderHour: _reminderTime.hour,
         reminderMinute: _reminderTime.minute,
-        recurrenceDay: _dueDate.day,
+        recurrenceDay: _dueDate == widget.bill.dueDate
+            ? widget.bill.recurrenceDay ?? widget.bill.dueDate.day
+            : _dueDate.day,
         notes: _notesController.text.trim().isEmpty
             ? null
             : _notesController.text.trim(),
@@ -168,7 +171,7 @@ class _EditBillReminderScreenState extends State<EditBillReminderScreen> {
               ),
               SizedBox(height: 24),
               DropdownButtonFormField<String>(
-                value: _selectedCategory,
+                initialValue: _selectedCategory,
                 decoration: InputDecoration(
                   labelText: 'Category',
                   prefixIcon: Icon(Icons.category),
@@ -220,68 +223,16 @@ class _EditBillReminderScreenState extends State<EditBillReminderScreen> {
                 ),
               ),
               SizedBox(height: 24),
-              DropdownButtonFormField<RecurrenceType>(
-                value: _recurrenceType,
-                decoration: InputDecoration(
-                  labelText: 'Recurrence',
-                  prefixIcon: Icon(Icons.repeat),
-                ),
-                dropdownColor: Theme.of(context).brightness == Brightness.dark
-                    ? Theme.of(context).colorScheme.surface
-                    : Colors.white,
-                style: TextStyle(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Colors.black,
-                  fontSize: 16,
-                ),
-                items: [
-                  DropdownMenuItem(
-                    value: RecurrenceType.none,
-                    child: Text('One-time only'),
-                  ),
-                  DropdownMenuItem(
-                    value: RecurrenceType.weekly,
-                    child: Text('Weekly'),
-                  ),
-                  DropdownMenuItem(
-                    value: RecurrenceType.monthly,
-                    child: Text('Monthly'),
-                  ),
-                  DropdownMenuItem(
-                    value: RecurrenceType.quarterly,
-                    child: Text('Quarterly'),
-                  ),
-                  DropdownMenuItem(
-                    value: RecurrenceType.yearly,
-                    child: Text('Yearly'),
-                  ),
-                  DropdownMenuItem(
-                    value: RecurrenceType.custom,
-                    child: Text('Custom Interval'),
-                  ),
-                ],
-                onChanged: (value) {
-                  setState(() => _recurrenceType = value!);
-                },
+              BillRecurrenceFields(
+                recurrenceType: _recurrenceType,
+                customIntervalDays: _customIntervalDays,
+                onRecurrenceChanged: (value) =>
+                    setState(() => _recurrenceType = value),
+                onIntervalChanged: (value) => _customIntervalDays = value,
               ),
-              if (_recurrenceType == RecurrenceType.custom) ...[
-                SizedBox(height: 16),
-                TextFormField(
-                  keyboardType: TextInputType.number,
-                  initialValue: _customIntervalDays?.toString(),
-                  decoration: InputDecoration(
-                    labelText: 'Repeat every (days)',
-                    prefixIcon: Icon(Icons.event_repeat),
-                  ),
-                  onChanged: (value) {
-                    _customIntervalDays = int.tryParse(value);
-                  },
-                ),
-              ],
               SizedBox(height: 24),
               DropdownButtonFormField<int>(
-                value: _reminderDaysBefore,
+                initialValue: _reminderDaysBefore,
                 decoration: InputDecoration(
                   labelText: 'Remind Me',
                   prefixIcon: Icon(Icons.notifications_active),
@@ -328,7 +279,7 @@ class _EditBillReminderScreenState extends State<EditBillReminderScreen> {
                 onChanged: (value) {
                   setState(() => _autoCreateExpense = value);
                 },
-                activeColor: AppTheme.primaryColor,
+                activeThumbColor: AppTheme.primaryColor,
               ),
               SizedBox(height: 40),
               SizedBox(

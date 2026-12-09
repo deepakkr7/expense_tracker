@@ -55,17 +55,4 @@ class GroupRepository {
           .toList();
     });
   }
-
-  // Get group by ID
-  Future<GroupModel?> getGroupById(String userId, String groupId) async {
-    try {
-      final doc = await _getUserGroupsCollection(userId).doc(groupId).get();
-      if (doc.exists) {
-        return GroupModel.fromMap(doc.data() as Map<String, dynamic>);
-      }
-      return null;
-    } catch (e) {
-      throw Exception('Failed to get group: $e');
-    }
-  }
 }

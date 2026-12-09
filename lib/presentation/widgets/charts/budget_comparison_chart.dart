@@ -116,7 +116,7 @@ class BudgetComparisonChart extends StatelessWidget {
         barRods: [
           BarChartRodData(
             toY: budget,
-            color: color.withOpacity(0.3),
+            color: color.withValues(alpha: 0.3),
             width: 12,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
           ),
@@ -137,6 +137,6 @@ class BudgetComparisonChart extends StatelessWidget {
     if (words.length > 1) {
       return words.map((w) => w[0]).join('.');
     }
-    return category.substring(0, 6) + '..';
+    return '${category.substring(0, 6)}..';
   }
 }

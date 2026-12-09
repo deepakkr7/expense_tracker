@@ -71,40 +71,4 @@ class QRProcessorService {
       return {};
     }
   }
-
-  /// Generate app-specific payment URL
-  String getPaymentAppUrl(String upiUrl, PaymentProvider provider) {
-    switch (provider) {
-      case PaymentProvider.gpay:
-        if (!upiUrl.startsWith('gpay://')) {
-          return 'gpay://$upiUrl';
-        }
-        return upiUrl;
-
-      case PaymentProvider.phonePe:
-        if (!upiUrl.startsWith('phonepe://')) {
-          // Extract query parameters
-          final params = parseUPIUrl(upiUrl);
-          final queryString = params.entries
-              .map((e) => '${e.key}=${Uri.encodeComponent(e.value)}')
-              .join('&');
-          return 'phonepe://pay?$queryString';
-        }
-        return upiUrl;
-
-      case PaymentProvider.paytm:
-        if (!upiUrl.startsWith('paytmmp://')) {
-          final params = parseUPIUrl(upiUrl);
-          final queryString = params.entries
-              .map((e) => '${e.key}=${Uri.encodeComponent(e.value)}')
-              .join('&');
-          return 'paytmmp://pay?$queryString';
-        }
-        return upiUrl;
-
-      case PaymentProvider.upi:
-      case PaymentProvider.unknown:
-        return upiUrl;
-    }
-  }
 }

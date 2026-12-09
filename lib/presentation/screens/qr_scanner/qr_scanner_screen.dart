@@ -137,7 +137,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                     onPressed: () => Navigator.pop(context),
                     icon: Icon(Icons.close, color: Colors.white, size: 30),
                     style: IconButton.styleFrom(
-                      backgroundColor: Colors.black.withOpacity(0.5),
+                      backgroundColor: Colors.black.withValues(alpha: 0.5),
                     ),
                   ),
 
@@ -150,7 +150,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                       size: 30,
                     ),
                     style: IconButton.styleFrom(
-                      backgroundColor: Colors.black.withOpacity(0.5),
+                      backgroundColor: Colors.black.withValues(alpha: 0.5),
                     ),
                   ),
                 ],

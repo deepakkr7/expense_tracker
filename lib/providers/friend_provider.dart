@@ -4,7 +4,9 @@ import '../data/models/friend_model.dart';
 import '../data/repositories/friend_repository.dart';
 
 class FriendProvider extends SessionNotifier {
-  final FriendRepository _friendRepository = FriendRepository();
+  final FriendRepository _friendRepository;
+  FriendProvider({FriendRepository? repository})
+    : _friendRepository = repository ?? FriendRepository();
 
   List<FriendModel> _friends = [];
   bool _isLoading = false;
@@ -84,7 +86,9 @@ class FriendProvider extends SessionNotifier {
   Future<List<Contact>> importContacts() async {
     try {
       // Request permission (will show dialog if not granted)
-      await FlutterContacts.requestPermission();
+      if (!await FlutterContacts.requestPermission(readonly: true)) {
+        throw Exception('Contacts permission denied');
+      }
 
       // Try to get contacts - if permission is granted, this will work
       // If not granted, it will throw an error
@@ -116,7 +120,7 @@ class FriendProvider extends SessionNotifier {
       final friend = FriendModel(
         id: '',
         userId: userId,
-        friendId: '',
+        friendId: 'contact:${contact.id}',
         name: contact.displayName,
         email: contact.emails.isNotEmpty ? contact.emails.first.address : '',
         photoUrl: null,

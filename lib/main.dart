@@ -14,7 +14,6 @@ import 'providers/auth_provider.dart';
 import 'providers/expense_provider.dart';
 import 'providers/budget_provider.dart';
 import 'providers/friend_provider.dart';
-import 'providers/monthly_expense_provider.dart';
 import 'providers/borrowed_money_provider.dart';
 import 'providers/bill_reminder_provider.dart';
 import 'providers/savings_goal_provider.dart';
@@ -25,7 +24,6 @@ import 'presentation/screens/auth/login_screen.dart';
 import 'presentation/screens/navigation/main_navigation_screen.dart';
 import 'presentation/screens/onboarding/monthly_income_screen.dart';
 import 'presentation/screens/profile/profile_screen.dart';
-import 'presentation/screens/splash/splash_screen.dart';
 import 'data/models/user_model.dart';
 
 void main() async {
@@ -107,7 +105,6 @@ class MyApp extends StatelessWidget {
             ChangeNotifierProvider(create: (_) => ExpenseProvider()),
             ChangeNotifierProvider(create: (_) => BudgetProvider()),
             ChangeNotifierProvider(create: (_) => FriendProvider()),
-            ChangeNotifierProvider(create: (_) => MonthlyExpenseProvider()),
             ChangeNotifierProvider(create: (_) => BorrowedMoneyProvider()),
             ChangeNotifierProvider(create: (_) => BillReminderProvider()),
             ChangeNotifierProvider(create: (_) => SavingsGoalProvider()),
@@ -122,7 +119,9 @@ class MyApp extends StatelessWidget {
                 theme: AppTheme.lightTheme,
                 darkTheme: AppTheme.darkTheme,
                 themeMode: themeProvider.themeMode,
-                home: const SplashScreen(),
+                // Android already displays the launch splash. Route directly
+                // from auth state, including when the session scope resets.
+                home: const AuthWrapper(),
                 routes: {
                   '/login': (context) => const LoginScreen(),
                   '/home': (context) => const MainNavigationScreen(),
@@ -161,6 +160,14 @@ class AuthWrapper extends StatelessWidget {
         return const MonthlyIncomeScreen();
       }
 
+      if (user != null &&
+          user.needsLimitConfirmation &&
+          (user.lastIncomeSetMonth != null || user.monthlyIncome > 0)) {
+        return MonthlySavingsScreen(
+          monthlyIncome: user.monthlyIncome,
+          confirmLimitOnly: true,
+        );
+      }
       return const MainNavigationScreen();
     } else {
       return const LoginScreen();

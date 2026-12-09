@@ -75,24 +75,4 @@ class BorrowedMoneyRepository {
               .toList();
         });
   }
-
-  // Get borrowed money by person
-  Stream<List<BorrowedMoneyModel>> getBorrowedMoneyByPersonStream(
-    String userId,
-    String personName,
-  ) {
-    return _getUserBorrowedMoneyCollection(userId)
-        .where('personName', isEqualTo: personName)
-        .orderBy('date', descending: true)
-        .snapshots()
-        .map((snapshot) {
-          return snapshot.docs
-              .map(
-                (doc) => BorrowedMoneyModel.fromMap(
-                  doc.data() as Map<String, dynamic>,
-                ),
-              )
-              .toList();
-        });
-  }
 }

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/expense_provider.dart';
 import '../../../providers/budget_provider.dart';
+import '../../../providers/savings_goal_provider.dart';
 import '../../../core/theme/app_theme.dart';
 
 import '../../widgets/expense_card.dart';
@@ -134,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
       expenseProvider.loadUserExpenses(userId);
       expenseProvider.loadMonthlyExpenses(userId, now);
-      expenseProvider.loadCategoryTotals(userId, now);
+      context.read<SavingsGoalProvider>().loadHistory(userId);
       budgetProvider.subscribeToBudget(userId, now);
     }
   }
@@ -144,6 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final authProvider = context.watch<AuthProvider>();
     final expenseProvider = context.watch<ExpenseProvider>();
     final budgetProvider = context.watch<BudgetProvider>();
+    final savingsProvider = context.watch<SavingsGoalProvider>();
 
     final user = authProvider.currentUser;
     final allExpenses = expenseProvider.allExpenses;
@@ -227,18 +229,22 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                               child: const Text('Update income'),
                             ),
-                            if (authProvider.currentUser!.monthlyIncome > 0)
+                            if (authProvider.currentUser!.lastEnteredIncome > 0)
                               TextButton(
                                 onPressed: () async {
                                   try {
                                     await authProvider.updateUser(
                                       authProvider.currentUser!.copyWith(
+                                        monthlyIncome: authProvider
+                                            .currentUser!
+                                            .lastEnteredIncome,
                                         lastIncomeSetMonth: DateTime.now(),
                                         incomeSetupCompleted: true,
                                       ),
+                                      updateIncome: true,
                                     );
                                   } catch (_) {
-                                    if (context.mounted)
+                                    if (context.mounted) {
                                       ScaffoldMessenger.of(
                                         context,
                                       ).showSnackBar(
@@ -248,6 +254,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                           ),
                                         ),
                                       );
+                                    }
                                   }
                                 },
                                 child: const Text('Use last month’s income'),
@@ -358,11 +365,49 @@ class _HomeScreenState extends State<HomeScreen> {
               SizedBox(height: 24),
 
               // Quick Actions Row removed
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Available balance this month'),
+                      if (savingsProvider.historyError != null)
+                        TextButton(
+                          onPressed: () =>
+                              savingsProvider.loadHistory(user!.id),
+                          child: const Text(
+                            'Savings history unavailable. Retry',
+                          ),
+                        )
+                      else if (!savingsProvider.historyLoaded)
+                        const LinearProgressIndicator()
+                      else ...[
+                        Text(
+                          '₹${savingsProvider.availableBalance(user?.monthlyIncome ?? 0, monthlyTotal, DateTime.now()).toStringAsFixed(2)}',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const Text(
+                          'Income − expenses − savings deposits + withdrawals. Based on recorded activity this month; excludes any opening bank balance.',
+                        ),
+                        const Text(
+                          'Your spending limit tracks expenses separately; savings are not deducted from that limit again.',
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
 
               // Live Limit Indicator
-              if (user != null && user.savingsGoal > 0)
-                _MonthlyLimitCard(spent: monthlyTotal, limit: user.savingsGoal),
-              if (user != null && user.savingsGoal > 0) SizedBox(height: 24),
+              if (user != null && user.effectiveSpendingLimit > 0)
+                _MonthlyLimitCard(
+                  spent: monthlyTotal,
+                  limit: user.effectiveSpendingLimit,
+                ),
+              if (user != null && user.effectiveSpendingLimit > 0)
+                SizedBox(height: 24),
 
               // Recent Expenses
               Row(

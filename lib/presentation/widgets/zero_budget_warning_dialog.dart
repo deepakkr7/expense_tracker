@@ -4,13 +4,11 @@ import '../../core/theme/app_theme.dart';
 class ZeroBudgetWarningDialog extends StatelessWidget {
   final String category;
   final double amount;
-  final VoidCallback onIgnoreAndContinue;
 
   const ZeroBudgetWarningDialog({
     super.key,
     required this.category,
     required this.amount,
-    required this.onIgnoreAndContinue,
   });
 
   @override
@@ -36,9 +34,11 @@ class ZeroBudgetWarningDialog extends StatelessWidget {
               Container(
                 padding: EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.orange.withOpacity(0.1),
+                  color: Colors.orange.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                  border: Border.all(
+                    color: Colors.orange.withValues(alpha: 0.3),
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -68,7 +68,6 @@ class ZeroBudgetWarningDialog extends StatelessWidget {
         ElevatedButton(
           onPressed: () {
             Navigator.pop(context, true);
-            onIgnoreAndContinue();
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.primaryColor,

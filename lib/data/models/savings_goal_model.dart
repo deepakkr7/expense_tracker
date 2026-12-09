@@ -13,6 +13,10 @@ class SavingsGoalModel extends Equatable {
   final bool isCompleted;
   final String category;
   final String? emoji;
+  final bool reminderEnabled;
+  final int reminderDay;
+  final int reminderHour;
+  final int reminderMinute;
 
   const SavingsGoalModel({
     required this.id,
@@ -27,6 +31,10 @@ class SavingsGoalModel extends Equatable {
     this.isCompleted = false,
     required this.category,
     this.emoji,
+    this.reminderEnabled = false,
+    this.reminderDay = 5,
+    this.reminderHour = 20,
+    this.reminderMinute = 0,
   });
 
   // Computed properties
@@ -71,6 +79,10 @@ class SavingsGoalModel extends Equatable {
       'isCompleted': isCompleted,
       'category': category,
       'emoji': emoji,
+      'reminderEnabled': reminderEnabled,
+      'reminderDay': reminderDay,
+      'reminderHour': reminderHour,
+      'reminderMinute': reminderMinute,
     };
   }
 
@@ -93,6 +105,10 @@ class SavingsGoalModel extends Equatable {
       isCompleted: map['isCompleted'] as bool? ?? false,
       category: map['category'] as String,
       emoji: map['emoji'] as String?,
+      reminderEnabled: map['reminderEnabled'] == true,
+      reminderDay: (map['reminderDay'] as int? ?? 5).clamp(1, 31),
+      reminderHour: (map['reminderHour'] as int? ?? 20).clamp(0, 23),
+      reminderMinute: (map['reminderMinute'] as int? ?? 0).clamp(0, 59),
     );
   }
 
@@ -110,6 +126,10 @@ class SavingsGoalModel extends Equatable {
     bool? isCompleted,
     String? category,
     String? emoji,
+    bool? reminderEnabled,
+    int? reminderDay,
+    int? reminderHour,
+    int? reminderMinute,
   }) {
     return SavingsGoalModel(
       id: id ?? this.id,
@@ -124,6 +144,10 @@ class SavingsGoalModel extends Equatable {
       isCompleted: isCompleted ?? this.isCompleted,
       category: category ?? this.category,
       emoji: emoji ?? this.emoji,
+      reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+      reminderDay: reminderDay ?? this.reminderDay,
+      reminderHour: reminderHour ?? this.reminderHour,
+      reminderMinute: reminderMinute ?? this.reminderMinute,
     );
   }
 
@@ -141,6 +165,10 @@ class SavingsGoalModel extends Equatable {
     isCompleted,
     category,
     emoji,
+    reminderEnabled,
+    reminderDay,
+    reminderHour,
+    reminderMinute,
   ];
 }
 

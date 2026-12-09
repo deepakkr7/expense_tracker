@@ -33,7 +33,7 @@ class _QRScannerOverlayState extends State<QRScannerOverlay>
         // Semi-transparent overlay
         ColorFiltered(
           colorFilter: ColorFilter.mode(
-            Colors.black.withOpacity(0.6),
+            Colors.black.withValues(alpha: 0.6),
             BlendMode.srcOut,
           ),
           child: Stack(
@@ -111,13 +111,13 @@ class _QRScannerOverlayState extends State<QRScannerOverlay>
                           gradient: LinearGradient(
                             colors: [
                               Colors.transparent,
-                              Colors.green.withOpacity(0.8),
+                              Colors.green.withValues(alpha: 0.8),
                               Colors.transparent,
                             ],
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.green.withOpacity(0.5),
+                              color: Colors.green.withValues(alpha: 0.5),
                               blurRadius: 8,
                               spreadRadius: 2,
                             ),
@@ -146,7 +146,10 @@ class _QRScannerOverlayState extends State<QRScannerOverlay>
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   shadows: [
-                    Shadow(color: Colors.black.withOpacity(0.5), blurRadius: 4),
+                    Shadow(
+                      color: Colors.black.withValues(alpha: 0.5),
+                      blurRadius: 4,
+                    ),
                   ],
                 ),
               ),
@@ -154,10 +157,13 @@ class _QRScannerOverlayState extends State<QRScannerOverlay>
               Text(
                 'Scan to pay or check balances',
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.9),
+                  color: Colors.white.withValues(alpha: 0.9),
                   fontSize: 14,
                   shadows: [
-                    Shadow(color: Colors.black.withOpacity(0.5), blurRadius: 4),
+                    Shadow(
+                      color: Colors.black.withValues(alpha: 0.5),
+                      blurRadius: 4,
+                    ),
                   ],
                 ),
               ),

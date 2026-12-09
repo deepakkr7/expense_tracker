@@ -36,6 +36,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         _selectedMonth,
       );
       context.read<BudgetProvider>().loadBudget(userId, _selectedMonth);
+      context.read<ExpenseProvider>().loadMonthlyTrend(userId, _selectedMonth);
     }
   }
 
@@ -62,7 +63,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final currentBudget = budgetProvider.currentBudget;
 
     // Prepare monthly trend data (last 6 months)
-    final monthlyTrend = _getMonthlyTrend();
+    final monthlyTrend = expenseProvider.monthlyTrend;
 
     return Scaffold(
       appBar: AppBar(
@@ -125,12 +126,27 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   SizedBox(height: 24),
 
                   // Spending Trend
-                  _buildSectionTitle('Spending Trend (Last 6 Months)'),
+                  _buildSectionTitle('Spending Trend (6 Months)'),
+                  Text(
+                    'Through ${DateFormat('MMM yyyy').format(_selectedMonth)}',
+                  ),
                   SizedBox(height: 16),
                   Card(
                     child: Padding(
                       padding: EdgeInsets.all(16),
-                      child: SpendingLineChart(monthlyData: monthlyTrend),
+                      child: expenseProvider.trendLoading
+                          ? const Center(child: CircularProgressIndicator())
+                          : expenseProvider.trendError != null
+                          ? Column(
+                              children: [
+                                Text(expenseProvider.trendError!),
+                                TextButton(
+                                  onPressed: () => setState(_loadData),
+                                  child: const Text('Retry'),
+                                ),
+                              ],
+                            )
+                          : SpendingLineChart(monthlyData: monthlyTrend),
                     ),
                   ),
                   SizedBox(height: 24),
@@ -237,7 +253,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _buildLegendItem('Budget', AppTheme.primaryColor.withOpacity(0.3)),
+        _buildLegendItem(
+          'Budget',
+          AppTheme.primaryColor.withValues(alpha: 0.3),
+        ),
         SizedBox(width: 24),
         _buildLegendItem('Actual', AppTheme.primaryColor),
       ],
@@ -284,7 +303,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             leading: Container(
               padding: EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
+                color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -325,28 +344,5 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         );
       }).toList(),
     );
-  }
-
-  Map<DateTime, double> _getMonthlyTrend() {
-    final expenseProvider = context.watch<ExpenseProvider>();
-    // This is a placeholder - in production, you'd load actual data
-    // For now, returning dummy data for last 6 months
-    final Map<DateTime, double> trend = {};
-    final now = DateTime.now();
-
-    for (int i = 5; i >= 0; i--) {
-      final month = DateTime(now.year, now.month - i);
-
-      // If it's the current month, use actual data
-      if (month.month == _selectedMonth.month &&
-          month.year == _selectedMonth.year) {
-        trend[month] = expenseProvider.monthlyTotal;
-      } else {
-        // Placeholder data for other months
-        trend[month] = 0.0; // You could load this from Firestore
-      }
-    }
-
-    return trend;
   }
 }

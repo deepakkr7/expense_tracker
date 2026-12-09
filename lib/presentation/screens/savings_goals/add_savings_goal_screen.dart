@@ -5,6 +5,8 @@ import '../../../providers/auth_provider.dart';
 import '../../../providers/savings_goal_provider.dart';
 import '../../../data/models/savings_goal_model.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../widgets/savings_reminder_fields.dart';
+import '../../../core/services/notification_service.dart';
 
 class AddSavingsGoalScreen extends StatefulWidget {
   const AddSavingsGoalScreen({super.key});
@@ -22,6 +24,9 @@ class _AddSavingsGoalScreenState extends State<AddSavingsGoalScreen> {
   String _selectedCategory = SavingsGoalCategories.vacation;
   DateTime? _targetDate;
   bool _isLoading = false;
+  bool _reminderEnabled = false;
+  int _reminderDay = 5;
+  TimeOfDay _reminderTime = const TimeOfDay(hour: 20, minute: 0);
 
   @override
   void dispose() {
@@ -53,6 +58,18 @@ class _AddSavingsGoalScreenState extends State<AddSavingsGoalScreen> {
     setState(() => _isLoading = true);
 
     try {
+      if (_reminderEnabled &&
+          !await NotificationService().requestSavingsPermission()) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Allow notifications to enable savings reminders.'),
+            ),
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
       final authProvider = context.read<AuthProvider>();
       final savingsProvider = context.read<SavingsGoalProvider>();
 
@@ -68,6 +85,10 @@ class _AddSavingsGoalScreenState extends State<AddSavingsGoalScreen> {
         createdDate: DateTime.now(),
         category: _selectedCategory,
         emoji: SavingsGoalCategories.emojis[_selectedCategory],
+        reminderEnabled: _reminderEnabled,
+        reminderDay: _reminderDay,
+        reminderHour: _reminderTime.hour,
+        reminderMinute: _reminderTime.minute,
       );
 
       await savingsProvider.addGoal(goal);
@@ -150,7 +171,7 @@ class _AddSavingsGoalScreenState extends State<AddSavingsGoalScreen> {
 
               // Category
               DropdownButtonFormField<String>(
-                value: _selectedCategory,
+                initialValue: _selectedCategory,
                 decoration: InputDecoration(
                   labelText: 'Category',
                   prefixIcon: Icon(Icons.category),
@@ -207,6 +228,15 @@ class _AddSavingsGoalScreenState extends State<AddSavingsGoalScreen> {
               SizedBox(height: 24),
 
               // Description
+              SavingsReminderFields(
+                enabled: _reminderEnabled,
+                day: _reminderDay,
+                time: _reminderTime,
+                onEnabled: (value) => setState(() => _reminderEnabled = value),
+                onDay: (value) => setState(() => _reminderDay = value),
+                onTime: (value) => setState(() => _reminderTime = value),
+              ),
+              const SizedBox(height: 24),
               TextFormField(
                 controller: _descriptionController,
                 decoration: InputDecoration(

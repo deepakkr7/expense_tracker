@@ -21,8 +21,8 @@ class AlertBanner extends StatelessWidget {
       padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: isOverBudget
-            ? AppTheme.errorColor.withOpacity(0.1)
-            : AppTheme.warningColor.withOpacity(0.1),
+            ? AppTheme.errorColor.withValues(alpha: 0.1)
+            : AppTheme.warningColor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isOverBudget ? AppTheme.errorColor : AppTheme.warningColor,

@@ -130,31 +130,6 @@ class BillReminderRepository {
         });
   }
 
-  // Get bills for current month
-  Stream<List<BillReminderModel>> getCurrentMonthBillsStream(String userId) {
-    final now = DateTime.now();
-    final startOfMonth = DateTime(now.year, now.month, 1);
-    final endOfMonth = DateTime(now.year, now.month + 1, 0, 23, 59, 59);
-
-    return _getUserBillsCollection(userId)
-        .where(
-          'dueDate',
-          isGreaterThanOrEqualTo: startOfMonth.toIso8601String(),
-        )
-        .where('dueDate', isLessThanOrEqualTo: endOfMonth.toIso8601String())
-        .orderBy('dueDate', descending: false)
-        .snapshots()
-        .map((snapshot) {
-          return snapshot.docs
-              .map(
-                (doc) => BillReminderModel.fromMap(
-                  doc.data() as Map<String, dynamic>,
-                ),
-              )
-              .toList();
-        });
-  }
-
   // Get upcoming bills (next 7 days)
   Stream<List<BillReminderModel>> getUpcomingBillsStream(String userId) {
     final today = DateTime.now();

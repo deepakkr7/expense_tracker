@@ -1,11 +1,12 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:provider/provider.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/services/backend_service.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/services/privacy_preferences.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../providers/auth_provider.dart';
 
 class PrivacyScreen extends StatefulWidget {
   const PrivacyScreen({super.key});
@@ -15,15 +16,9 @@ class PrivacyScreen extends StatefulWidget {
 
 class _PrivacyScreenState extends State<PrivacyScreen> {
   bool _ai = false;
-  bool _discoverable = false;
   bool _dailyReminder = false;
   bool _busy = true;
   static const policyUrl = String.fromEnvironment('PRIVACY_POLICY_URL');
-
-  DocumentReference<Map<String, dynamic>> get _profile =>
-      FirebaseFirestore.instance.doc(
-        'expense_tracker/users/users/${FirebaseAuth.instance.currentUser!.uid}',
-      );
 
   @override
   void initState() {
@@ -32,6 +27,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
   }
 
   Future<void> _load() async {
+    final auth = context.read<AuthProvider>();
     try {
       final ai = await PrivacyPreferences.aiEnabled();
       final dailyReminder = await NotificationService().dailyEnabled();
@@ -41,12 +37,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
           _dailyReminder = dailyReminder;
         });
       }
-      final profile = await _profile.get();
-      if (mounted) {
-        setState(() {
-          _discoverable = profile.data()?['discoverable'] == true;
-        });
-      }
+      await auth.loadDiscoverability();
     } catch (_) {
       _error('Could not load privacy settings. Please try again.');
     } finally {
@@ -55,10 +46,11 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
   }
 
   void _error(String message) {
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   Future<void> _setAi(bool enabled) async {
@@ -101,8 +93,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
   Future<void> _setDiscoverable(bool enabled) async {
     setState(() => _busy = true);
     try {
-      await _profile.update({'discoverable': enabled});
-      if (mounted) setState(() => _discoverable = enabled);
+      await context.read<AuthProvider>().setDiscoverable(enabled);
     } catch (_) {
       _error('Could not save your choice.');
     } finally {
@@ -115,8 +106,9 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
     try {
       final saved = await NotificationService().setDailyEnabled(enabled);
       if (saved && mounted) setState(() => _dailyReminder = enabled);
-      if (!saved)
+      if (!saved) {
         _error('Allow notifications in device settings to enable reminders.');
+      }
     } catch (_) {
       _error('Could not update reminders. Please try again.');
     } finally {
@@ -215,7 +207,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
           subtitle: const Text(
             'Let people who know your email find your name and profile photo. Your financial details stay private. Turning this off does not remove existing connections.',
           ),
-          value: _discoverable,
+          value: context.watch<AuthProvider>().discoverable,
           onChanged: _busy ? null : _setDiscoverable,
         ),
         ListTile(

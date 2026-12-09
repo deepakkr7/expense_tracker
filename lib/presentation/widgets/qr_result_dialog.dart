@@ -34,8 +34,9 @@ class _QRResultDialogState extends State<QRResultDialog>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (_opened && state == AppLifecycleState.paused) _left = true;
-    if (_opened && _left && state == AppLifecycleState.resumed)
+    if (_opened && _left && state == AppLifecycleState.resumed) {
       _confirmPayment();
+    }
   }
 
   Future<void> _confirmPayment() async {
@@ -84,7 +85,7 @@ class _QRResultDialogState extends State<QRResultDialog>
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: _getProviderColor().withOpacity(0.1),
+                color: _getProviderColor().withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -176,7 +177,7 @@ class _QRResultDialogState extends State<QRResultDialog>
                 Expanded(
                   flex: 2,
                   child: ElevatedButton.icon(
-                    onPressed: () => _openPaymentApp(context),
+                    onPressed: _openPaymentApp,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _getProviderColor(),
                       padding: EdgeInsets.symmetric(vertical: 14),
@@ -287,7 +288,7 @@ class _QRResultDialogState extends State<QRResultDialog>
     }
   }
 
-  Future<void> _openPaymentApp(BuildContext context) async {
+  Future<void> _openPaymentApp() async {
     if (_opened && _left) return;
     final address = qrData.upiParams['pa'];
     if (address == null || !address.contains('@')) {

@@ -84,7 +84,6 @@ class _EditExpenseScreenState extends State<EditExpenseScreen> {
         builder: (context) => ZeroBudgetWarningDialog(
           category: _selectedCategory,
           amount: amount,
-          onIgnoreAndContinue: () {},
         ),
       );
 
@@ -241,7 +240,7 @@ class _EditExpenseScreenState extends State<EditExpenseScreen> {
               // Category Dropdown (hide for income)
               if (!widget.expense.isIncome) ...[
                 DropdownButtonFormField<String>(
-                  value:
+                  initialValue:
                       AppConstants.expenseCategories.contains(_selectedCategory)
                       ? _selectedCategory
                       : widget.expense.isIncome

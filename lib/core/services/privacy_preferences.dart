@@ -8,6 +8,7 @@ class PrivacyPreferences {
     final key = _aiKey;
     return (await SharedPreferences.getInstance()).getBool(key) ?? false;
   }
+
   static Future<void> setAiEnabled(bool enabled) async {
     final key = _aiKey;
     await (await SharedPreferences.getInstance()).setBool(key, enabled);

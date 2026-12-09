@@ -3,11 +3,16 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_model.dart';
 import '../../core/services/notification_service.dart';
+import '../../core/utils/money.dart';
+import 'income_ledger.dart';
 
 class AuthRepository {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  FirebaseAuth get _auth => FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn();
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore _firestore;
+
+  AuthRepository({FirebaseFirestore? firestore})
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
   // Get current user
   User? get currentUser => _auth.currentUser;
@@ -71,17 +76,7 @@ class AuthRepository {
       );
 
       if (userCredential.user != null) {
-        // Get user data from Firestore
-        final doc = await _firestore
-            .collection('expense_tracker')
-            .doc('users')
-            .collection('users')
-            .doc(userCredential.user!.uid)
-            .get();
-
-        if (doc.exists) {
-          return UserModel.fromMap(doc.data()!);
-        }
+        return getUserData(userCredential.user!.uid);
       }
       return null;
     } on FirebaseAuthException catch (e) {
@@ -136,7 +131,7 @@ class AuthRepository {
               .doc(user.uid)
               .set(userModel.toMap());
         } else {
-          userModel = UserModel.fromMap(doc.data()!);
+          userModel = (await getUserData(user.uid))!;
         }
 
         return userModel;
@@ -170,7 +165,14 @@ class AuthRepository {
           .doc(userId)
           .get();
       if (doc.exists) {
-        return UserModel.fromMap(doc.data()!);
+        final data = doc.data()!;
+        if (data['incomeMonths'] == null) {
+          // Preview the opening/recorded split without changing remote data.
+          // The first financial transaction persists the versioned ledger.
+          final ledger = await IncomeLedger.read(doc.reference, data);
+          return UserModel.fromMap({...data, ...ledger.toProfile()});
+        }
+        return UserModel.fromMap(data);
       }
       return null;
     } catch (e) {
@@ -178,15 +180,56 @@ class AuthRepository {
     }
   }
 
+  // Read and update the current account's email-discovery preference.
+  Future<bool> getDiscoverable(String userId) async {
+    final profile = await _firestore
+        .doc('expense_tracker/users/users/$userId')
+        .get();
+    return profile.data()?['discoverable'] == true;
+  }
+
+  Future<void> setDiscoverable(String userId, bool enabled) {
+    // Patch only this preference; do not overwrite financial/profile fields.
+    return _firestore.doc('expense_tracker/users/users/$userId').update({
+      'discoverable': enabled,
+    });
+  }
+
   // Update user data
-  Future<void> updateUserData(UserModel user) async {
+  Future<UserModel> updateUserData(
+    UserModel user, {
+    bool updateIncome = false,
+  }) async {
     try {
-      await _firestore
+      final ref = _firestore
           .collection('expense_tracker')
           .doc('users')
           .collection('users')
-          .doc(user.id)
-          .update(user.toMap());
+          .doc(user.id);
+      return await _firestore.runTransaction((tx) async {
+        final snapshot = await tx.get(ref);
+        final previous = snapshot.data()!;
+        final patch = user.toMap()
+          ..remove('monthlyIncome')
+          ..remove('lastIncomeSetMonth');
+        if (updateIncome) {
+          final ledger = await IncomeLedger.read(ref, previous);
+          final period = user.lastIncomeSetMonth ?? DateTime.now();
+          ledger.entry(period)['openingMinor'] = Money.minor(
+            user.monthlyIncome,
+          );
+          patch.addAll(ledger.toProfile());
+          patch['lastIncomeSetMonth'] = period.toIso8601String();
+          patch['lastEnteredIncome'] = user.monthlyIncome;
+        }
+        tx.update(ref, patch);
+        final updated = {...previous, ...patch};
+        if (updated['incomeMonths'] == null) {
+          final ledger = await IncomeLedger.read(ref, updated);
+          return UserModel.fromMap({...updated, ...ledger.toProfile()});
+        }
+        return UserModel.fromMap(updated);
+      });
     } catch (e) {
       throw Exception('Failed to update user data: $e');
     }

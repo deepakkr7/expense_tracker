@@ -31,11 +31,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = context.read<AuthProvider>().currentUser;
     if (user != null) {
       _nameController.text = user.name;
-      _incomeController.text = user.monthlyIncome > 0
-          ? user.monthlyIncome.toStringAsFixed(0)
-          : '';
-      _savingsController.text = user.savingsGoal > 0
-          ? user.savingsGoal.toStringAsFixed(0)
+      _incomeController.text = user.baseMonthlyIncome > 0
+          ? user.baseMonthlyIncome.toStringAsFixed(2)
+          : '0';
+      _savingsController.text = user.spendingLimit != null
+          ? user.effectiveSpendingLimit.toStringAsFixed(2)
           : '';
     }
   }
@@ -61,16 +61,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       if (user != null) {
         final newLimit = double.tryParse(_savingsController.text) ?? 0.0;
-        final limitChanged = newLimit != user.savingsGoal;
+        final limitChanged = newLimit != user.effectiveSpendingLimit;
 
         final updatedUser = user.copyWith(
           name: _nameController.text.trim(),
           monthlyIncome: double.tryParse(_incomeController.text) ?? 0.0,
-          savingsGoal: newLimit,
+          spendingLimit: newLimit,
           lastIncomeSetMonth: DateTime.now(),
         );
 
-        await authProvider.updateUser(updatedUser);
+        await authProvider.updateUser(updatedUser, updateIncome: true);
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -431,7 +431,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     SizedBox(height: 16),
                     _buildInfoCard(
                       icon: Icons.account_balance_wallet,
-                      label: 'Monthly Income',
+                      label: 'Base monthly income (excluding logged income)',
                       child: _isEditing
                           ? TextFormField(
                               controller: _incomeController,
@@ -440,16 +440,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 hintText: 'Enter monthly income',
                                 prefixText: '₹ ',
                               ),
-                              validator: Validators.validateAmount,
+                              validator: Validators.validateNonNegativeAmount,
                             )
                           : Text(
-                              user.monthlyIncome > 0
-                                  ? '₹${user.monthlyIncome.toStringAsFixed(0)}'
+                              user.baseMonthlyIncome > 0
+                                  ? '₹${user.baseMonthlyIncome.toStringAsFixed(2)}'
                                   : 'Not set',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
-                                color: user.monthlyIncome > 0
+                                color: user.baseMonthlyIncome > 0
                                     ? AppTheme.successColor
                                     : Theme.of(
                                         context,
@@ -469,15 +469,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 hintText: 'Enter monthly limit',
                                 prefixText: '₹ ',
                               ),
+                              validator: Validators.validateNonNegativeAmount,
                             )
                           : Text(
-                              user.savingsGoal > 0
-                                  ? '₹${user.savingsGoal.toStringAsFixed(0)}'
+                              user.effectiveSpendingLimit > 0
+                                  ? '₹${user.effectiveSpendingLimit.toStringAsFixed(0)}'
                                   : 'Not set',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
-                                color: user.savingsGoal > 0
+                                color: user.effectiveSpendingLimit > 0
                                     ? AppTheme.accentColor
                                     : Theme.of(
                                         context,
@@ -561,11 +562,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           );
 
-                          if (confirmed == true && mounted) {
+                          if (confirmed == true && context.mounted) {
                             await context.read<AuthProvider>().logout();
 
                             // Navigate to login screen and clear all routes
-                            if (mounted) {
+                            if (context.mounted) {
                               Navigator.of(context).pushNamedAndRemoveUntil(
                                 '/login',
                                 (route) => false,
@@ -628,7 +629,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Container(
             padding: EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppTheme.secondaryColor.withOpacity(0.15),
+              color: AppTheme.secondaryColor.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: AppTheme.secondaryColor),

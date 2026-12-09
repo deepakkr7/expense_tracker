@@ -32,10 +32,7 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
       appBar: AppBar(
         title: Text('Expense Details'),
         actions: [
-          IconButton(
-            icon: Icon(Icons.delete),
-            onPressed: () => _deleteExpense(context),
-          ),
+          IconButton(icon: Icon(Icons.delete), onPressed: _deleteExpense),
         ],
       ),
       body: SingleChildScrollView(
@@ -50,11 +47,11 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
                   colors: isFullySettled
                       ? [
                           AppTheme.successColor,
-                          AppTheme.successColor.withOpacity(0.8),
+                          AppTheme.successColor.withValues(alpha: 0.8),
                         ]
                       : [
                           AppTheme.primaryColor,
-                          AppTheme.primaryColor.withOpacity(0.8),
+                          AppTheme.primaryColor.withValues(alpha: 0.8),
                         ],
                 ),
               ),
@@ -93,7 +90,7 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
                       decoration: BoxDecoration(
                         color: Theme.of(
                           context,
-                        ).colorScheme.surface.withOpacity(0.3),
+                        ).colorScheme.surface.withValues(alpha: 0.3),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
@@ -187,15 +184,18 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
                     final isSettled = widget.expense.settled[friendId] ?? false;
 
                     // Find friend
-                    final friend = friendProvider.friends.firstWhere(
-                      (f) => f.id == friendId,
-                      orElse: () => friendProvider.friends.first,
+                    final matches = friendProvider.friends.where(
+                      (friend) => friend.id == friendId,
                     );
+                    final name =
+                        matches.isEmpty || matches.first.name.trim().isEmpty
+                        ? 'Former friend'
+                        : matches.first.name;
 
                     return Card(
                       margin: EdgeInsets.only(bottom: 12),
                       color: isSettled
-                          ? AppTheme.successColor.withOpacity(0.1)
+                          ? AppTheme.successColor.withValues(alpha: 0.1)
                           : null,
                       child: ListTile(
                         leading: CircleAvatar(
@@ -203,12 +203,12 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
                               ? AppTheme.successColor
                               : AppTheme.primaryColor,
                           child: Text(
-                            friend.name.substring(0, 1).toUpperCase(),
+                            name.substring(0, 1).toUpperCase(),
                             style: TextStyle(color: Colors.white),
                           ),
                         ),
                         title: Text(
-                          friend.name,
+                          name,
                           style: TextStyle(
                             decoration: isSettled
                                 ? TextDecoration.lineThrough
@@ -239,12 +239,8 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
                             SizedBox(width: 12),
                             if (!isSettled)
                               ElevatedButton(
-                                onPressed: () => _settleAmount(
-                                  context,
-                                  friendId,
-                                  friend.name,
-                                  amount,
-                                ),
+                                onPressed: () =>
+                                    _settleAmount(friendId, name, amount),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppTheme.successColor,
                                   padding: EdgeInsets.symmetric(
@@ -277,7 +273,6 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
   }
 
   Future<void> _settleAmount(
-    BuildContext context,
     String friendId,
     String friendName,
     double amount,
@@ -305,7 +300,7 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
       ),
     );
 
-    if (confirm == true) {
+    if (confirm == true && mounted) {
       final authProvider = context.read<AuthProvider>();
       final splitProvider = context.read<SplitExpenseProvider>();
 
@@ -334,7 +329,7 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
     }
   }
 
-  Future<void> _deleteExpense(BuildContext context) async {
+  Future<void> _deleteExpense() async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -354,7 +349,7 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
       ),
     );
 
-    if (confirm == true) {
+    if (confirm == true && mounted) {
       final authProvider = context.read<AuthProvider>();
       final splitProvider = context.read<SplitExpenseProvider>();
 

@@ -72,11 +72,7 @@ void main() {
           ocrData: const {'amount': 250, 'merchant': 'Sample Merchant'},
           onApply: (_) {},
         ),
-        ZeroBudgetWarningDialog(
-          category: 'Food',
-          amount: 250,
-          onIgnoreAndContinue: () {},
-        ),
+        ZeroBudgetWarningDialog(category: 'Food', amount: 250),
         AlertDialog(
           title: const Text('Edit expense'),
           content: Column(

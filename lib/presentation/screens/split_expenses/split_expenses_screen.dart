@@ -65,13 +65,13 @@ class _SplitExpensesScreenState extends State<SplitExpensesScreen> {
                       gradient: LinearGradient(
                         colors: [
                           AppTheme.primaryColor,
-                          AppTheme.primaryColor.withOpacity(0.8),
+                          AppTheme.primaryColor.withValues(alpha: 0.8),
                         ],
                       ),
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: AppTheme.primaryColor.withOpacity(0.3),
+                          color: AppTheme.primaryColor.withValues(alpha: 0.3),
                           blurRadius: 10,
                           offset: Offset(0, 4),
                         ),
@@ -137,17 +137,13 @@ class _SplitExpensesScreenState extends State<SplitExpensesScreen> {
                       final amount = entry.value;
 
                       // Find friend name - handle case where friend might not be in list
-                      final friend = friendProvider.friends.isNotEmpty
-                          ? friendProvider.friends.firstWhere(
-                              (f) => f.id == friendId,
-                              orElse: () => friendProvider.friends.first,
-                            )
-                          : null;
-
-                      // Skip if no friend data available
-                      if (friend == null) {
-                        return SizedBox.shrink();
-                      }
+                      final matches = friendProvider.friends.where(
+                        (friend) => friend.id == friendId,
+                      );
+                      final name =
+                          matches.isEmpty || matches.first.name.trim().isEmpty
+                          ? 'Former friend'
+                          : matches.first.name;
 
                       return Card(
                         margin: EdgeInsets.symmetric(
@@ -160,11 +156,11 @@ class _SplitExpensesScreenState extends State<SplitExpensesScreen> {
                                 ? AppTheme.successColor
                                 : Colors.orange,
                             child: Text(
-                              friend.name.substring(0, 1).toUpperCase(),
+                              name.substring(0, 1).toUpperCase(),
                               style: TextStyle(color: Colors.white),
                             ),
                           ),
-                          title: Text(friend.name),
+                          title: Text(name),
                           subtitle: Text(
                             amount > 0 ? 'Owes you' : 'You owe',
                             style: TextStyle(
@@ -258,8 +254,8 @@ class _SplitExpensesScreenState extends State<SplitExpensesScreen> {
                         ),
                         child: ListTile(
                           leading: CircleAvatar(
-                            backgroundColor: AppTheme.primaryColor.withOpacity(
-                              0.2,
+                            backgroundColor: AppTheme.primaryColor.withValues(
+                              alpha: 0.2,
                             ),
                             child: Icon(
                               Icons.receipt_long,

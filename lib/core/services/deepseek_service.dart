@@ -89,6 +89,13 @@ Example: {"Food & Dining": 5000, "Transport": 2000}
     final content = await _complete([
       {'role': 'user', 'content': prompt},
     ], 0.2);
+    return parseBudgetResponse(content, categories);
+  }
+
+  static Map<String, double> parseBudgetResponse(
+    String content,
+    List<String> categories,
+  ) {
     final cleaned = content
         .trim()
         .replaceFirst(RegExp(r'^```(?:json)?\s*'), '')

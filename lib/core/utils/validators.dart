@@ -76,6 +76,14 @@ class Validators {
   }
 
   // Generic required field validation
+  static String? validateNonNegativeAmount(String? value) {
+    if (value == null || Money.parseMinor(value) == null) {
+      return 'Enter 0 or a positive amount with up to 2 decimal places';
+    }
+    return null;
+  }
+
+  // Generic required field validation
   static String? validateRequired(String? value, String fieldName) {
     if (value == null || value.isEmpty) {
       return '$fieldName is required';

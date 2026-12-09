@@ -15,7 +15,8 @@ service cloud.firestore {
       match /{collection}/{document=**} {
         allow read, write: if owner(uid) && collection in [
           'expenses', 'budgets', 'monthly_expenses', 'bill_reminders',
-          'borrowed_money', 'friends', 'groups', 'split_expenses', 'savings_goals'
+          'borrowed_money', 'friends', 'groups', 'split_expenses', 'savings_goals',
+          'savings_transfers'
         ];
       }
     }

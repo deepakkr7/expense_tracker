@@ -9,6 +9,7 @@ import '../../../providers/group_provider.dart';
 import '../../../data/models/split_expense_model.dart';
 import '../../../data/models/expense_model.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/split_preview.dart';
 
 class CreateSplitExpenseScreen extends StatefulWidget {
   const CreateSplitExpenseScreen({super.key});
@@ -28,16 +29,34 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
   String? _selectedGroupId;
   final Map<String, TextEditingController> _customAmountControllers = {};
   bool _isLoading = false;
+  String _friendQuery = '';
 
   @override
   void initState() {
     super.initState();
-    final authProvider = context.read<AuthProvider>();
-    if (authProvider.currentUser != null) {
-      context.read<FriendProvider>().loadFriends(authProvider.currentUser!.id);
-      context.read<GroupProvider>().loadGroups(authProvider.currentUser!.id);
-    }
+    _amountController.addListener(_updatePreview);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final id = context.read<AuthProvider>().currentUser?.id;
+      if (id == null) return;
+      context.read<FriendProvider>().loadFriends(id);
+      context.read<GroupProvider>().loadGroups(id);
+    });
   }
+
+  void _updatePreview() {
+    if (mounted) setState(() {});
+  }
+
+  SplitPreview _preview() => SplitPreview.calculate(
+    _amountController.text,
+    _selectedFriendIds.toList(),
+    equal: _splitMethod == 'equal',
+    customAmounts: {
+      for (final entry in _customAmountControllers.entries)
+        entry.key: entry.value.text,
+    },
+  );
 
   @override
   void dispose() {
@@ -50,7 +69,10 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
   }
 
   void _onGroupSelected(String? groupId) {
-    if (groupId == null) return;
+    if (groupId == null) {
+      setState(() => _selectedGroupId = null);
+      return;
+    }
 
     final groupProvider = context.read<GroupProvider>();
     final group = groupProvider.getGroupById(groupId);
@@ -60,37 +82,26 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
         _selectedGroupId = groupId;
         _selectedFriendIds.clear();
         _selectedFriendIds.addAll(group.memberIds);
+        if (_splitMethod == 'custom') {
+          for (final id in _selectedFriendIds) {
+            _customAmountControllers[id] ??= TextEditingController();
+          }
+        }
       });
     }
   }
 
-  double _calculateUserShare() {
-    // Calculate user's share based on total amount minus friends' amounts
-    if (_splitMethod != 'custom' || _amountController.text.isEmpty) {
-      return 0.0;
-    }
-
-    final totalAmount = double.tryParse(_amountController.text) ?? 0.0;
-    double friendsTotal = 0.0;
-
-    for (var friendId in _selectedFriendIds) {
-      final controller = _customAmountControllers[friendId];
-      final amount = double.tryParse(controller?.text ?? '0') ?? 0.0;
-      friendsTotal += amount;
-    }
-
-    return (totalAmount - friendsTotal).clamp(0.0, totalAmount);
-  }
-
   Future<void> _saveSplitExpense() async {
+    if (_isLoading) return;
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    if (_selectedFriendIds.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Please select at least one friend')),
-      );
+    final preview = _preview();
+    if (preview.error != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(preview.error!)));
       return;
     }
 
@@ -98,54 +109,12 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
 
     try {
       final authProvider = context.read<AuthProvider>();
+      final expenseProvider = context.read<ExpenseProvider>();
       final splitProvider = context.read<SplitExpenseProvider>();
 
       final totalAmount = double.parse(_amountController.text);
-      final splits = <String, double>{};
-      final settled = <String, bool>{};
-
-      if (_splitMethod == 'equal') {
-        final amountPerPerson = totalAmount / (_selectedFriendIds.length + 1);
-        for (var friendId in _selectedFriendIds) {
-          splits[friendId] = amountPerPerson;
-          settled[friendId] = false;
-        }
-      } else {
-        // Custom split
-        double friendsTotal = 0;
-        for (var friendId in _selectedFriendIds) {
-          final controller = _customAmountControllers[friendId];
-          final amount = double.tryParse(controller?.text ?? '0') ?? 0;
-          splits[friendId] = amount;
-          settled[friendId] = false;
-          friendsTotal += amount;
-        }
-
-        // Check if friends' total exceeds the total amount
-        if (friendsTotal > totalAmount) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Friends\' total (₹${friendsTotal.toStringAsFixed(0)}) exceeds total amount (₹${totalAmount.toStringAsFixed(0)})',
-              ),
-            ),
-          );
-          setState(() => _isLoading = false);
-          return;
-        }
-
-        // User's share is the remaining amount
-        final userShare = totalAmount - friendsTotal;
-
-        // Validate that there's a valid split (user share should be >= 0)
-        if (userShare < 0) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Invalid split amounts')));
-          setState(() => _isLoading = false);
-          return;
-        }
-      }
+      final splits = preview.friends;
+      final settled = {for (final id in splits.keys) id: false};
 
       final splitExpense = SplitExpenseModel(
         id: Uuid().v4(),
@@ -162,21 +131,10 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
       await splitProvider.addSplitExpense(splitExpense);
 
       // Calculate user's share
-      double userShare;
-      if (_splitMethod == 'equal') {
-        userShare = totalAmount / (_selectedFriendIds.length + 1);
-      } else {
-        // Custom split - user's share is remaining amount
-        double friendsTotal = splits.values.fold(
-          0.0,
-          (sum, amount) => sum + amount,
-        );
-        userShare = totalAmount - friendsTotal;
-      }
+      final userShare = preview.yourShare;
 
       // Create a regular expense for user's share
       if (userShare > 0) {
-        final expenseProvider = context.read<ExpenseProvider>();
         final userExpense = ExpenseModel(
           id: Uuid().v4(),
           userId: authProvider.currentUser!.id,
@@ -241,16 +199,11 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter amount';
-                  }
-                  final amount = double.tryParse(value);
-                  if (amount == null || amount <= 0) {
-                    return 'Please enter valid amount';
-                  }
-                  return null;
-                },
+                validator: (value) => SplitPreview.calculate(
+                  value ?? '',
+                  const ['friend'],
+                  equal: true,
+                ).error,
               ),
               SizedBox(height: 20),
 
@@ -296,7 +249,9 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
                       onSelected: (selected) {
                         _onGroupSelected(selected ? group.id : null);
                       },
-                      selectedColor: AppTheme.primaryColor.withOpacity(0.3),
+                      selectedColor: AppTheme.primaryColor.withValues(
+                        alpha: 0.3,
+                      ),
                     );
                   }).toList(),
                 ),
@@ -305,10 +260,19 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
 
               // Friend Selection
               Text(
-                'Split With',
+                'People · ${_selectedFriendIds.length} selected',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               SizedBox(height: 12),
+              TextField(
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  hintText: 'Search friends by name or email',
+                ),
+                onChanged: (value) =>
+                    setState(() => _friendQuery = value.trim().toLowerCase()),
+              ),
+              const SizedBox(height: 8),
 
               if (friendProvider.friends.isEmpty)
                 Container(
@@ -325,31 +289,38 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
                   ),
                 )
               else
-                ...friendProvider.friends.map((friend) {
-                  final isSelected = _selectedFriendIds.contains(friend.id);
-                  return CheckboxListTile(
-                    title: Text(friend.name),
-                    subtitle: friend.email.isNotEmpty
-                        ? Text(friend.email)
-                        : null,
-                    value: isSelected,
-                    onChanged: (value) {
-                      setState(() {
-                        if (value == true) {
-                          _selectedFriendIds.add(friend.id);
-                          if (_splitMethod == 'custom') {
-                            _customAmountControllers[friend.id] =
-                                TextEditingController();
-                          }
-                        } else {
-                          _selectedFriendIds.remove(friend.id);
-                          _customAmountControllers[friend.id]?.dispose();
-                          _customAmountControllers.remove(friend.id);
-                        }
-                      });
-                    },
-                  );
-                }),
+                ...friendProvider.friends
+                    .where(
+                      (friend) =>
+                          friend.name.toLowerCase().contains(_friendQuery) ||
+                          friend.email.toLowerCase().contains(_friendQuery),
+                    )
+                    .map((friend) {
+                      final isSelected = _selectedFriendIds.contains(friend.id);
+                      return CheckboxListTile(
+                        title: Text(friend.name),
+                        subtitle: friend.email.isNotEmpty
+                            ? Text(friend.email)
+                            : null,
+                        value: isSelected,
+                        onChanged: (value) {
+                          setState(() {
+                            if (value == true) {
+                              _selectedFriendIds.add(friend.id);
+                              if (_splitMethod == 'custom') {
+                                _customAmountControllers[friend.id] =
+                                    TextEditingController();
+                              }
+                            } else {
+                              _selectedFriendIds.remove(friend.id);
+                              _selectedGroupId = null;
+                              _customAmountControllers[friend.id]?.dispose();
+                              _customAmountControllers.remove(friend.id);
+                            }
+                          });
+                        },
+                      );
+                    }),
 
               SizedBox(height: 24),
 
@@ -414,14 +385,7 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
                             }
                             return null;
                           },
-                          onChanged: (value) {
-                            // Schedule rebuild after current frame to update user's share
-                            WidgetsBinding.instance.addPostFrameCallback((_) {
-                              if (mounted) {
-                                setState(() {});
-                              }
-                            });
-                          },
+                          onChanged: (_) => setState(() {}),
                         ),
                       );
                     }),
@@ -430,10 +394,10 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
                 Container(
                   padding: EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withOpacity(0.1),
+                    color: AppTheme.primaryColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: AppTheme.primaryColor.withOpacity(0.3),
+                      color: AppTheme.primaryColor.withValues(alpha: 0.3),
                     ),
                   ),
                   child: Row(
@@ -457,7 +421,7 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
                         ],
                       ),
                       Text(
-                        '₹${_calculateUserShare().toStringAsFixed(0)}',
+                        '₹${_preview().yourShare.toStringAsFixed(2)}',
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -472,13 +436,50 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
                 ),
               ],
 
+              const SizedBox(height: 20),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Split preview',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      if (_preview().error != null)
+                        Text(
+                          _preview().error!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        )
+                      else ...[
+                        Text(
+                          'You pay ₹${_preview().yourShare.toStringAsFixed(2)}',
+                        ),
+                        for (final friend in friendProvider.friends.where(
+                          (friend) => _preview().friends.containsKey(friend.id),
+                        ))
+                          Text(
+                            '${friend.name} owes ₹${_preview().friends[friend.id]!.toStringAsFixed(2)}',
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+
               SizedBox(height: 32),
 
               // Save Button
               SizedBox(
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: _isLoading ? null : _saveSplitExpense,
+                  onPressed: _isLoading || _preview().error != null
+                      ? null
+                      : _saveSplitExpense,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primaryColor,
                   ),

@@ -103,7 +103,7 @@ class _LoginScreenState extends State<LoginScreen>
                       decoration: BoxDecoration(
                         color: Theme.of(
                           context,
-                        ).colorScheme.surface.withOpacity(0.2),
+                        ).colorScheme.surface.withValues(alpha: 0.2),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -125,7 +125,7 @@ class _LoginScreenState extends State<LoginScreen>
                     Text(
                       'Manage your money wisely',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                       ),
                     ),
                     SizedBox(height: 48),
@@ -138,7 +138,7 @@ class _LoginScreenState extends State<LoginScreen>
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
+                            color: Colors.black.withValues(alpha: 0.1),
                             blurRadius: 20,
                             offset: Offset(0, 10),
                           ),
@@ -271,7 +271,7 @@ class _LoginScreenState extends State<LoginScreen>
                                 icon: Image.network(
                                   'https://www.google.com/favicon.ico',
                                   height: 24,
-                                  errorBuilder: (_, __, ___) =>
+                                  errorBuilder: (_, _, _) =>
                                       Icon(Icons.g_mobiledata),
                                 ),
                                 label: Text('Sign in with Google'),

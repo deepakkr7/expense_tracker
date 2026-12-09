@@ -6,6 +6,10 @@ import '../../../data/models/savings_goal_model.dart';
 import '../../../core/theme/app_theme.dart';
 import 'dart:math' as math;
 import 'savings_goal_chat_sheet.dart';
+import '../../../core/utils/money.dart';
+import '../../widgets/savings_history.dart';
+import 'package:uuid/uuid.dart';
+import '../../widgets/savings_reminder_fields.dart';
 
 class SavingsGoalDetailScreen extends StatefulWidget {
   final SavingsGoalModel goal;
@@ -19,6 +23,90 @@ class SavingsGoalDetailScreen extends StatefulWidget {
 
 class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
   final _depositController = TextEditingController();
+  bool _savingTransfer = false;
+  String? _transferId;
+  int? _pendingAmount;
+
+  Future<void> _editReminder(SavingsGoalModel goal) async {
+    var enabled = goal.reminderEnabled;
+    var day = goal.reminderDay;
+    var time = TimeOfDay(hour: goal.reminderHour, minute: goal.reminderMinute);
+    var busy = false;
+    final provider = context.read<SavingsGoalProvider>();
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, update) => PopScope(
+          canPop: !busy,
+          child: AlertDialog(
+            title: const Text('Savings reminder'),
+            content: SingleChildScrollView(
+              child: IgnorePointer(
+                ignoring: busy,
+                child: SavingsReminderFields(
+                  enabled: enabled,
+                  day: day,
+                  time: time,
+                  onEnabled: (value) => update(() => enabled = value),
+                  onDay: (value) => update(() => day = value),
+                  onTime: (value) => update(() => time = value),
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: busy ? null : () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        update(() => busy = true);
+                        try {
+                          final saved = await provider.setReminder(
+                            goal.copyWith(
+                              reminderEnabled: enabled,
+                              reminderDay: day,
+                              reminderHour: time.hour,
+                              reminderMinute: time.minute,
+                            ),
+                          );
+                          if (!dialogContext.mounted) return;
+                          if (saved) {
+                            Navigator.pop(dialogContext);
+                          } else {
+                            update(() => busy = false);
+                            ScaffoldMessenger.of(dialogContext).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Allow notifications in device settings to enable reminders.',
+                                ),
+                              ),
+                            );
+                          }
+                        } catch (_) {
+                          if (dialogContext.mounted) {
+                            update(() => busy = false);
+                            ScaffoldMessenger.of(dialogContext).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Could not save reminder. Please try again.',
+                                ),
+                              ),
+                            );
+                          }
+                        }
+                      },
+                child: Text(busy ? 'Saving…' : 'Save'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -26,33 +114,54 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
     super.dispose();
   }
 
-  Future<void> _addDeposit() async {
+  Future<void> _addDeposit({bool withdrawal = false}) async {
+    if (_savingTransfer) return;
     if (_depositController.text.isEmpty) return;
 
-    final amount = double.tryParse(_depositController.text);
-    if (amount == null || amount <= 0) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Please enter valid amount')));
+    final minor = Money.parseMinor(_depositController.text);
+    if (minor == null || minor <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Enter a positive amount with up to 2 decimal places'),
+        ),
+      );
       return;
     }
 
+    final amount = minor / 100;
+    if (_pendingAmount != minor) _transferId = const Uuid().v4();
+    _pendingAmount = minor;
+    _savingTransfer = true;
     try {
       final authProvider = context.read<AuthProvider>();
       final savingsProvider = context.read<SavingsGoalProvider>();
 
-      await savingsProvider.addDeposit(
-        authProvider.currentUser!.id,
-        widget.goal.id,
-        amount,
-      );
+      if (withdrawal) {
+        await savingsProvider.withdrawFromGoal(
+          authProvider.currentUser!.id,
+          widget.goal.id,
+          amount,
+          transferId: _transferId,
+        );
+      } else {
+        await savingsProvider.addDeposit(
+          authProvider.currentUser!.id,
+          widget.goal.id,
+          amount,
+          transferId: _transferId,
+        );
+      }
 
       if (mounted) {
         _depositController.clear();
         Navigator.pop(context); // Close bottom sheet
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('₹${amount.toStringAsFixed(0)} added to goal!'),
+            content: Text(
+              withdrawal
+                  ? '₹${amount.toStringAsFixed(2)} withdrawn'
+                  : '₹${amount.toStringAsFixed(2)} added to goal!',
+            ),
             backgroundColor: AppTheme.successColor,
           ),
         );
@@ -63,64 +172,80 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
           context,
         ).showSnackBar(SnackBar(content: Text('Error: $e')));
       }
+    } finally {
+      _savingTransfer = false;
     }
   }
 
-  void _showAddDepositSheet() {
+  void _showAddDepositSheet({bool withdrawal = false}) {
+    _depositController.clear();
+    _transferId = const Uuid().v4();
+    _pendingAmount = null;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Add Deposit',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              SizedBox(height: 16),
-              TextField(
-                controller: _depositController,
-                keyboardType: TextInputType.number,
-                autofocus: true,
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-                decoration: InputDecoration(
-                  labelText: 'Amount',
-                  prefixText: '₹ ',
-                  prefixStyle: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
+      builder: (context) => PopScope(
+        canPop: false,
+        child: Container(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom,
+          ),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  withdrawal ? 'Withdraw savings' : 'Add Deposit',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                SizedBox(height: 16),
+                TextField(
+                  controller: _depositController,
+                  keyboardType: TextInputType.number,
+                  autofocus: true,
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                  decoration: InputDecoration(
+                    labelText: 'Amount',
+                    prefixText: '₹ ',
+                    prefixStyle: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-              ),
-              SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: _addDeposit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  padding: EdgeInsets.symmetric(vertical: 16),
+                SizedBox(height: 24),
+                TextButton(
+                  onPressed: () {
+                    if (!_savingTransfer) Navigator.pop(context);
+                  },
+                  child: const Text('Cancel'),
                 ),
-                child: Text(
-                  'Add Deposit',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                ElevatedButton(
+                  onPressed: () => _addDeposit(withdrawal: withdrawal),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primaryColor,
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                  ),
+                  child: Text(
+                    withdrawal ? 'Withdraw' : 'Add Deposit',
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -197,6 +322,30 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             // Circular Progress
+            ListTile(
+              leading: const Icon(Icons.notifications_outlined),
+              title: const Text('Monthly deposit reminder'),
+              subtitle: Text(
+                goal.reminderEnabled
+                    ? 'Day ${goal.reminderDay} at ${TimeOfDay(hour: goal.reminderHour, minute: goal.reminderMinute).format(context)} · skipped after a deposit'
+                    : 'Off',
+              ),
+              onTap: () => _editReminder(goal),
+            ),
+            if (goal.currentAmount > 0)
+              OutlinedButton.icon(
+                onPressed: () => _showAddDepositSheet(withdrawal: true),
+                icon: const Icon(Icons.account_balance_wallet_outlined),
+                label: const Text('Withdraw savings'),
+              ),
+            SavingsHistory(
+              transfers: savingsProvider.transfers
+                  .where((t) => t.goalId == goal.id)
+                  .toList(),
+              loaded: savingsProvider.historyLoaded,
+              error: savingsProvider.historyError,
+            ),
+            const SizedBox(height: 24),
             SizedBox(
               width: 200,
               height: 200,
@@ -297,8 +446,8 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
                 padding: EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: goal.daysRemaining! < 0
-                      ? Colors.red.withOpacity(0.1)
-                      : AppTheme.primaryColor.withOpacity(0.1),
+                      ? Colors.red.withValues(alpha: 0.1)
+                      : AppTheme.primaryColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -381,7 +530,7 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton.icon(
-                  onPressed: _showAddDepositSheet,
+                  onPressed: () => _showAddDepositSheet(),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primaryColor,
                   ),
@@ -433,7 +582,7 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
     return Container(
       padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(

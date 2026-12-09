@@ -4,8 +4,10 @@ import 'package:uuid/uuid.dart';
 import '../models/friend_model.dart';
 
 class FriendRepository {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseFirestore _firestore;
   final _uuid = const Uuid();
+  FriendRepository({FirebaseFirestore? firestore})
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
   // Helper to get user's friends subcollection
   CollectionReference _getUserFriendsCollection(String userId) {
@@ -20,6 +22,13 @@ class FriendRepository {
   // Add friend
   Future<String> addFriend(FriendModel friend) async {
     try {
+      if (friend.friendId.startsWith('contact:')) {
+        final id = friend.friendId;
+        await _getUserFriendsCollection(
+          friend.userId,
+        ).doc(id).set(friend.copyWith(id: id).toMap());
+        return id;
+      }
       final id = _uuid.v4();
       final friendWithId = friend.copyWith(id: id);
 
@@ -51,19 +60,6 @@ class FriendRepository {
           .map((doc) => FriendModel.fromMap(doc.data() as Map<String, dynamic>))
           .toList();
     });
-  }
-
-  // Get friend by ID
-  Future<FriendModel?> getFriendById(String userId, String friendId) async {
-    try {
-      final doc = await _getUserFriendsCollection(userId).doc(friendId).get();
-      if (doc.exists) {
-        return FriendModel.fromMap(doc.data() as Map<String, dynamic>);
-      }
-      return null;
-    } catch (e) {
-      throw Exception('Failed to get friend: $e');
-    }
   }
 
   // Search for user by email (to add as friend)
