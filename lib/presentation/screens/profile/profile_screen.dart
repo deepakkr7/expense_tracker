@@ -307,6 +307,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         actions: [
           if (!_isEditing)
             IconButton(
+              tooltip: 'Edit profile',
               icon: Icon(Icons.edit),
               onPressed: () => setState(() => _isEditing = true),
             )
@@ -323,9 +324,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: EdgeInsets.all(32),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xFF111827), Color(0xFF374151)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
+                  // Same purple header as the other summary screens.
+                  colors: [AppTheme.primaryColor, Color(0xFF5146C9)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
               ),
               child: Column(
@@ -378,7 +380,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               color: AppTheme.accentColor,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: Color(0xFF111827),
+                                color: AppTheme.primaryColor,
                                 width: 3,
                               ),
                             ),
@@ -652,10 +654,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Container(
             padding: EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppTheme.secondaryColor.withValues(alpha: 0.15),
+              color: AppTheme.primaryColor.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: AppTheme.secondaryColor),
+            child: Icon(icon, color: Theme.of(context).colorScheme.primary),
           ),
           SizedBox(width: 16),
           Expanded(

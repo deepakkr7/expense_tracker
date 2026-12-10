@@ -3,6 +3,7 @@ import '../data/models/bill_reminder_model.dart';
 import '../data/repositories/bill_reminder_repository.dart';
 import '../core/services/notification_service.dart';
 import '../core/utils/money.dart';
+import 'package:intl/intl.dart';
 
 class BillReminderProvider extends SessionNotifier {
   final BillReminderRepository _repository;
@@ -197,7 +198,7 @@ class BillReminderProvider extends SessionNotifier {
           id: notificationId(bill.id),
           title: 'Reminder: ${bill.billName}',
           body:
-              '${Money.format(bill.amount)} due on ${bill.dueDate.day}/${bill.dueDate.month}/${bill.dueDate.year}',
+              '${Money.format(bill.amount)} due on ${DateFormat('MMM d, yyyy').format(bill.dueDate)}',
           scheduledDate: reminderDate,
         );
       } else if (DateTime(
@@ -213,7 +214,7 @@ class BillReminderProvider extends SessionNotifier {
           id: notificationId(bill.id),
           title: 'Bill Due: ${bill.billName}',
           body:
-              '${Money.format(bill.amount)} is due on ${bill.dueDate.day}/${bill.dueDate.month}',
+              '${Money.format(bill.amount)} is due on ${DateFormat('MMM d').format(bill.dueDate)}',
           scheduledDate: DateTime(
             bill.dueDate.year,
             bill.dueDate.month,

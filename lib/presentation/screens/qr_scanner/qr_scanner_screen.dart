@@ -140,6 +140,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
                 children: [
                   // Close button
                   IconButton(
+                    tooltip: 'Close scanner',
                     onPressed: () => Navigator.pop(context),
                     icon: Icon(Icons.close, color: Colors.white, size: 30),
                     style: IconButton.styleFrom(
@@ -149,6 +150,7 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
 
                   // Flash toggle
                   IconButton(
+                    tooltip: isTorchOn ? 'Turn off flash' : 'Turn on flash',
                     onPressed: _toggleFlash,
                     icon: Icon(
                       isTorchOn ? Icons.flash_on : Icons.flash_off,

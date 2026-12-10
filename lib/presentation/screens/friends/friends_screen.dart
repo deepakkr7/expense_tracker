@@ -247,6 +247,7 @@ class _FriendsScreenState extends State<FriendsScreen>
             title: Text(friend.name),
             subtitle: friend.email.isNotEmpty ? Text(friend.email) : null,
             trailing: IconButton(
+              tooltip: 'Remove ${friend.name}',
               icon: Icon(Icons.delete, color: Colors.red),
               onPressed: () => _deleteFriend(friend),
             ),
@@ -332,6 +333,7 @@ class _FriendsScreenState extends State<FriendsScreen>
             title: Text(group.name),
             subtitle: Text('${group.memberIds.length} members'),
             trailing: IconButton(
+              tooltip: 'Delete ${group.name}',
               icon: Icon(Icons.delete, color: Colors.red),
               onPressed: () => _deleteGroup(group.id),
             ),

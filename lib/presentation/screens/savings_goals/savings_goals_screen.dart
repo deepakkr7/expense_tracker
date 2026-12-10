@@ -74,12 +74,6 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Total Progress Card
-                  SavingsHistory(
-                    transfers: savingsProvider.transfers,
-                    loaded: savingsProvider.historyLoaded,
-                    error: savingsProvider.historyError,
-                  ),
-                  const SizedBox(height: 24),
                   _buildTotalProgressCard(savingsProvider),
                   SizedBox(height: 24),
 
@@ -137,7 +131,15 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
                     ...savingsProvider.completedGoals.map(
                       (goal) => _buildGoalCard(goal),
                     ),
+                    SizedBox(height: 24),
                   ],
+
+                  // History comes after the goals it belongs to.
+                  SavingsHistory(
+                    transfers: savingsProvider.transfers,
+                    loaded: savingsProvider.historyLoaded,
+                    error: savingsProvider.historyError,
+                  ),
                 ],
               ),
             ),

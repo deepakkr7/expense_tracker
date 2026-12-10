@@ -16,6 +16,7 @@ import '../../../core/services/deepseek_service.dart';
 import '../../widgets/zero_budget_warning_dialog.dart';
 import 'receipt_scan_button.dart';
 import '../../../core/utils/user_message.dart';
+import 'package:intl/intl.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   final bool isBottomSheet;
@@ -600,7 +601,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   suffixIcon: Icon(Icons.calendar_today),
                 ),
                 child: Text(
-                  '${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+                  DateFormat('MMM dd, yyyy').format(_selectedDate),
                   style: TextStyle(fontSize: 16),
                 ),
               ),

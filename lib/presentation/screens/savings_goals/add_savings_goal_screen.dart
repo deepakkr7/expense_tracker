@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../widgets/savings_reminder_fields.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/utils/user_message.dart';
+import 'package:intl/intl.dart';
 
 class AddSavingsGoalScreen extends StatefulWidget {
   const AddSavingsGoalScreen({super.key});
@@ -225,7 +226,7 @@ class _AddSavingsGoalScreenState extends State<AddSavingsGoalScreen> {
                   ),
                   child: Text(
                     _targetDate != null
-                        ? '${_targetDate!.day}/${_targetDate!.month}/${_targetDate!.year}'
+                        ? DateFormat('MMM dd, yyyy').format(_targetDate!)
                         : 'Set deadline',
                     style: TextStyle(
                       color: _targetDate != null ? null : Colors.grey,

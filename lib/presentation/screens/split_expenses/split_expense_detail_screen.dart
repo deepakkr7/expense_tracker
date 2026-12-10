@@ -34,7 +34,11 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
       appBar: AppBar(
         title: Text('Expense Details'),
         actions: [
-          IconButton(icon: Icon(Icons.delete), onPressed: _deleteExpense),
+          IconButton(
+            tooltip: 'Delete split expense',
+            icon: Icon(Icons.delete),
+            onPressed: _deleteExpense,
+          ),
         ],
       ),
       body: SingleChildScrollView(

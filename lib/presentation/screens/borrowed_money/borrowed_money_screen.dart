@@ -346,6 +346,7 @@ class _BorrowedMoneyScreenState extends State<BorrowedMoneyScreen> {
                       ),
                     ),
                     IconButton(
+                      tooltip: 'Close',
                       icon: Icon(Icons.close, color: Colors.white),
                       onPressed: () => Navigator.pop(context),
                     ),

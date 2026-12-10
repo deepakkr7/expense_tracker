@@ -277,6 +277,7 @@ Your first message should be an encouraging greeting and a brief 2-3 sentence st
                 CircleAvatar(
                   backgroundColor: AppTheme.primaryColor,
                   child: IconButton(
+                    tooltip: 'Send message',
                     icon: Icon(Icons.send, color: Colors.white, size: 20),
                     onPressed: _isLoading ? null : () => _sendMessage(),
                   ),

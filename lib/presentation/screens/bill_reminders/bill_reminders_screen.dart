@@ -204,6 +204,11 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
     );
   }
 
+  /// "Dec 13" this year, "Jan 5, 2027" otherwise.
+  static String _shortDate(DateTime date) => DateFormat(
+    date.year == DateTime.now().year ? 'MMM d' : 'MMM d, yyyy',
+  ).format(date);
+
   Widget _buildBillsList(List<BillReminderModel> bills, String type) {
     if (bills.isEmpty) {
       return Center(
@@ -312,66 +317,59 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                           ),
                         ),
                         SizedBox(height: 4),
-                        Row(
+                        // Wraps so the status moves to its own line
+                        // instead of cutting the date on narrow phones.
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Icon(
-                              Icons.calendar_today,
-                              size: 14,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.calendar_today,
+                                  size: 14,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    _shortDate(bill.dueDate),
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                DateFormat('MMM dd, yyyy').format(bill.dueDate),
+                            if (isClosed && bill.closedDate != null)
+                              Text(
+                                'Closed ${_shortDate(bill.closedDate!)}',
                                 style: TextStyle(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: scheme.onSurfaceVariant,
                                   fontSize: 12,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (isClosed && bill.closedDate != null) ...[
-                              SizedBox(width: 12),
-                              Flexible(
-                                child: Text(
-                                  'Closed ${DateFormat('MMM dd').format(bill.closedDate!)}',
-                                  style: TextStyle(
-                                    color: scheme.onSurfaceVariant,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            ],
-                            if (isActive) ...[
-                              SizedBox(width: 12),
-                              Flexible(
-                                child: Text(
-                                  isOverdue
-                                      ? '${-daysUntilDue} days overdue'
-                                      : daysUntilDue == 0
-                                      ? 'Due today!'
-                                      : 'In $daysUntilDue ${daysUntilDue == 1 ? 'day' : 'days'}',
-                                  style: TextStyle(
-                                    color: isOverdue
-                                        ? Colors.red
-                                        : daysUntilDue <= 3
-                                        ? Colors.orange
-                                        : Theme.of(
-                                            context,
-                                          ).colorScheme.onSurfaceVariant,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
+                            if (isActive)
+                              Text(
+                                isOverdue
+                                    ? '${-daysUntilDue} days overdue'
+                                    : daysUntilDue == 0
+                                    ? 'Due today!'
+                                    : 'In $daysUntilDue ${daysUntilDue == 1 ? 'day' : 'days'}',
+                                style: TextStyle(
+                                  color: isOverdue
+                                      ? Colors.red
+                                      : daysUntilDue <= 3
+                                      ? Colors.orange
+                                      : scheme.onSurfaceVariant,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            ],
                           ],
                         ),
                       ],

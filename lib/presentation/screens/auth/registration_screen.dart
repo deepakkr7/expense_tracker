@@ -76,6 +76,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   Align(
                     alignment: Alignment.topLeft,
                     child: IconButton(
+                      tooltip: 'Back',
                       onPressed: () => Navigator.pop(context),
                       icon: Icon(Icons.arrow_back, color: Colors.white),
                     ),
@@ -144,6 +145,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               labelText: 'Password',
                               prefixIcon: Icon(Icons.lock_outline),
                               suffixIcon: IconButton(
+                                tooltip: _obscurePassword
+                                    ? 'Show password'
+                                    : 'Hide password',
                                 icon: Icon(
                                   _obscurePassword
                                       ? Icons.visibility_outlined
@@ -168,6 +172,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               labelText: 'Confirm Password',
                               prefixIcon: Icon(Icons.lock_outline),
                               suffixIcon: IconButton(
+                                tooltip: _obscureConfirmPassword
+                                    ? 'Show password'
+                                    : 'Hide password',
                                 icon: Icon(
                                   _obscureConfirmPassword
                                       ? Icons.visibility_outlined

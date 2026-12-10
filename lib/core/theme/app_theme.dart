@@ -36,6 +36,14 @@ class AppTheme {
           ? const Color(0xFF29334D)
           : const Color(0xFFEAEDF1),
       outline: secondary,
+      // Selected chips and tonal buttons use the brand purple, not the
+      // cyan secondary.
+      secondaryContainer: dark
+          ? const Color(0xFF3A3470)
+          : const Color(0xFFE6E3FF),
+      onSecondaryContainer: dark
+          ? const Color(0xFFE6E3FF)
+          : const Color(0xFF21164A),
     );
     final text = base.textTheme.apply(
       bodyColor: foreground,

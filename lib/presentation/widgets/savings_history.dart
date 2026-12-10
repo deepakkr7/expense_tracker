@@ -18,10 +18,20 @@ class SavingsHistory extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text('Savings history', style: Theme.of(context).textTheme.titleLarge),
       const Text(
-        'Savings transfers are separate from expenses. History starts with transfers recorded in this version; earlier balances have no dated history.',
+        'Savings history',
+        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
       ),
+      const SizedBox(height: 4),
+      Text(
+        "Money moved into or out of your goals. It isn't counted as spending. "
+        'Amounts saved before this history began are not listed.',
+        style: TextStyle(
+          fontSize: 12,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      const SizedBox(height: 8),
       if (error != null)
         Text(error!)
       else if (!loaded)

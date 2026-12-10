@@ -26,7 +26,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   @override
   void initState() {
     super.initState();
-    _loadData();
+    // Loading notifies listeners, which must not happen while the first
+    // frame is still being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadData();
+    });
   }
 
   @override
@@ -156,7 +160,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               children: [
                                 Text(expenseProvider.trendError!),
                                 TextButton(
-                                  onPressed: () => setState(_loadData),
+                                  onPressed: _loadData,
                                   child: const Text('Retry'),
                                 ),
                               ],

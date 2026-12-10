@@ -333,7 +333,13 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Goal Details'),
-        actions: [IconButton(icon: Icon(Icons.delete), onPressed: _deleteGoal)],
+        actions: [
+          IconButton(
+            tooltip: 'Delete goal',
+            icon: Icon(Icons.delete),
+            onPressed: _deleteGoal,
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(24),
