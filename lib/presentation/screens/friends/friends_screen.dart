@@ -8,6 +8,7 @@ import '../../../providers/group_provider.dart';
 import '../../../data/models/friend_model.dart';
 import '../../../core/theme/app_theme.dart';
 import 'create_group_screen.dart';
+import '../../widgets/load_error_view.dart';
 
 class FriendsScreen extends StatefulWidget {
   const FriendsScreen({super.key});
@@ -159,6 +160,10 @@ class _FriendsScreenState extends State<FriendsScreen>
       return Center(child: CircularProgressIndicator());
     }
 
+    if (friendProvider.loadFailed) {
+      return LoadErrorView(what: 'friends', onRetry: _loadData);
+    }
+
     if (friendProvider.friends.isEmpty) {
       return Center(
         child: Column(
@@ -197,7 +202,7 @@ class _FriendsScreenState extends State<FriendsScreen>
         )
         .toList();
     return ListView.builder(
-      padding: EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, AppTheme.fabClearance),
       itemCount: filtered.length + 2,
       itemBuilder: (context, index) {
         if (index == 0) {
@@ -250,6 +255,10 @@ class _FriendsScreenState extends State<FriendsScreen>
       return Center(child: CircularProgressIndicator());
     }
 
+    if (groupProvider.loadFailed) {
+      return LoadErrorView(what: 'groups', onRetry: _loadData);
+    }
+
     if (groupProvider.groups.isEmpty) {
       return Center(
         child: Column(
@@ -284,7 +293,7 @@ class _FriendsScreenState extends State<FriendsScreen>
         .where((group) => group.name.toLowerCase().contains(_groupQuery))
         .toList();
     return ListView.builder(
-      padding: EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, AppTheme.fabClearance),
       itemCount: filtered.length + 2,
       itemBuilder: (context, index) {
         if (index == 0) {

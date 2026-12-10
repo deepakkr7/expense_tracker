@@ -171,6 +171,7 @@ class _EditBillReminderScreenState extends State<EditBillReminderScreen> {
               ),
               SizedBox(height: 24),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _selectedCategory,
                 decoration: InputDecoration(
                   labelText: 'Category',
@@ -179,12 +180,6 @@ class _EditBillReminderScreenState extends State<EditBillReminderScreen> {
                 dropdownColor: Theme.of(context).brightness == Brightness.dark
                     ? Theme.of(context).colorScheme.surface
                     : Colors.white,
-                style: TextStyle(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Colors.black,
-                  fontSize: 16,
-                ),
                 items: AppConstants.expenseCategories.map((category) {
                   return DropdownMenuItem(
                     value: category,
@@ -196,7 +191,12 @@ class _EditBillReminderScreenState extends State<EditBillReminderScreen> {
                           color: AppConstants.categoryColors[category],
                         ),
                         SizedBox(width: 12),
-                        Text(category),
+                        Flexible(
+                          child: Text(
+                            category,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ],
                     ),
                   );
@@ -232,6 +232,7 @@ class _EditBillReminderScreenState extends State<EditBillReminderScreen> {
               ),
               SizedBox(height: 24),
               DropdownButtonFormField<int>(
+                isExpanded: true,
                 initialValue: _reminderDaysBefore,
                 decoration: InputDecoration(
                   labelText: 'Remind Me',
@@ -240,12 +241,6 @@ class _EditBillReminderScreenState extends State<EditBillReminderScreen> {
                 dropdownColor: Theme.of(context).brightness == Brightness.dark
                     ? Theme.of(context).colorScheme.surface
                     : Colors.white,
-                style: TextStyle(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Colors.black,
-                  fontSize: 16,
-                ),
                 items: [
                   DropdownMenuItem(value: 0, child: Text('On due date')),
                   DropdownMenuItem(value: 1, child: Text('1 day before')),

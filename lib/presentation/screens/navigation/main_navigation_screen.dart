@@ -197,6 +197,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
             const SizedBox(height: 4),
             Text(
               label,
+              // The bar has a fixed height; like Material's NavigationBar,
+              // cap label scaling so large text sizes cannot overflow it.
+              textScaler: MediaQuery.textScalerOf(
+                context,
+              ).clamp(maxScaleFactor: 1.3),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: isSelected ? AppTheme.primaryColor : Colors.grey,
                 fontSize: isSelected ? 12 : 11,

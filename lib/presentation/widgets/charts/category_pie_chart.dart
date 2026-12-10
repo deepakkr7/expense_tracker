@@ -19,22 +19,39 @@ class CategoryPieChart extends StatelessWidget {
       return const Center(child: Text('No expense data available'));
     }
 
-    return AspectRatio(
-      aspectRatio: 1.3,
-      child: PieChart(
-        PieChartData(
-          sectionsSpace: 2,
-          centerSpaceRadius: 60,
-          sections: _buildSections(),
-          pieTouchData: PieTouchData(
-            touchCallback: (FlTouchEvent event, pieTouchResponse) {},
+    // Size the ring from the space available so it never spills out of
+    // its card on narrow phones.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final side = constraints.maxWidth.clamp(0.0, maxDiameter);
+        final outer = side / 2;
+        final hole = outer * 0.42;
+        // Full width keeps the card stretched; the ring stays centred.
+        return SizedBox(
+          width: constraints.maxWidth,
+          height: side,
+          child: PieChart(
+            PieChartData(
+              sectionsSpace: 2,
+              centerSpaceRadius: hole,
+              sections: _buildSections(outer - hole),
+              pieTouchData: PieTouchData(
+                touchCallback: (FlTouchEvent event, pieTouchResponse) {},
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
-  List<PieChartSectionData> _buildSections() {
+  static const maxDiameter = 260.0;
+
+  /// Slices smaller than this are too thin for a readable label; the
+  /// legend still lists them.
+  static const minLabelledPercent = 5.0;
+
+  List<PieChartSectionData> _buildSections(double radius) {
     final List<PieChartSectionData> sections = [];
 
     categoryTotals.forEach((category, amount) {
@@ -45,10 +62,12 @@ class CategoryPieChart extends StatelessWidget {
         PieChartSectionData(
           color: color,
           value: amount,
-          title: '${percentage.toStringAsFixed(1)}%',
-          radius: 100,
+          title: percentage >= minLabelledPercent
+              ? '${percentage.toStringAsFixed(1)}%'
+              : '',
+          radius: radius,
           titleStyle: TextStyle(
-            fontSize: 14,
+            fontSize: 12,
             fontWeight: FontWeight.bold,
             color: AppTheme.onColor(color),
           ),

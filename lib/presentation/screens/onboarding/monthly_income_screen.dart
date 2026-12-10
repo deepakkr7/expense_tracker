@@ -444,7 +444,7 @@ class _MonthlySavingsScreenState extends State<MonthlySavingsScreen>
                             ),
                           ),
                           Text(
-                            '₹${widget.monthlyIncome.toStringAsFixed(0)}',
+                            Money.format(widget.monthlyIncome),
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,

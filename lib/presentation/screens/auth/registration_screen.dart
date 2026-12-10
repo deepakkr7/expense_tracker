@@ -210,8 +210,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
                           PrivacyNotice(),
                           // Login Link
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          Wrap(
+                            // Wraps onto two lines at large text sizes.
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
                                 'Already have an account? ',

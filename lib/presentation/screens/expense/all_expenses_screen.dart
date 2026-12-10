@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/expense_provider.dart';
 import '../../widgets/expense_card.dart';
+import '../../widgets/load_error_view.dart';
 
 class AllExpensesScreen extends StatefulWidget {
   const AllExpensesScreen({super.key});
@@ -37,6 +38,14 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
   void _loadMore() {
     final userId = context.read<AuthProvider>().currentUser?.id;
     if (userId != null) context.read<ExpenseProvider>().loadMoreHistory(userId);
+  }
+
+  void _retry() {
+    final userId = context.read<AuthProvider>().currentUser?.id;
+    if (userId == null) return;
+    context.read<ExpenseProvider>()
+      ..closeHistory()
+      ..loadMoreHistory(userId);
   }
 
   @override
@@ -89,6 +98,8 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
           Expanded(
             child: allExpenses.isEmpty && loading
                 ? const Center(child: CircularProgressIndicator())
+                : allExpenses.isEmpty && expenseProvider.historyLoadFailed
+                ? LoadErrorView(what: 'transactions', onRetry: _retry)
                 : filteredExpenses.isEmpty && !hasMore
                 ? Center(
                     child: Column(

@@ -29,11 +29,13 @@ class GroupProvider extends SessionNotifier {
         .listen(
           (groups) {
             _groups = groups;
+            markLoaded();
             _isLoading = false;
             _error = null;
             notifyListeners();
           },
-          onError: (error) {
+          onError: (Object error) {
+            markLoadFailed(error);
             _error = error.toString();
             _isLoading = false;
             notifyListeners();

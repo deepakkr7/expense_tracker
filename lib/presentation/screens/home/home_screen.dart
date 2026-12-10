@@ -1,7 +1,6 @@
 import '../onboarding/monthly_income_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/expense_provider.dart';
 import '../../../providers/budget_provider.dart';
@@ -9,9 +8,11 @@ import '../../../providers/savings_goal_provider.dart';
 import '../../../core/theme/app_theme.dart';
 
 import '../../widgets/expense_card.dart';
+import '../../widgets/load_error_view.dart';
 import '../../widgets/alert_banner.dart';
 import '../../widgets/monthly_review_bottom_sheet.dart';
 import '../expense/all_expenses_screen.dart';
+import '../../../core/utils/money.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -30,7 +31,6 @@ class _MonthlyLimitCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final progress = limit > 0 ? (spent / limit).clamp(0.0, 1.0) : 0.0;
     final remaining = ((1 - progress) * 100).round();
-    final fmt = NumberFormat('#,##,###', 'en_IN');
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -51,7 +51,7 @@ class _MonthlyLimitCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '₹${fmt.format(spent)} / ₹${fmt.format(limit)}',
+            '${Money.format(spent)} / ${Money.format(limit)}',
             style: TextStyle(
               color: colors.onSurface,
               fontSize: 14,
@@ -131,6 +131,28 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       }
     });
+  }
+
+  void _showBalanceInfo(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Available balance'),
+        content: const Text(
+          'Income − expenses − savings deposits + savings withdrawals, '
+          'from what you recorded this month. It does not include any '
+          'money already in your bank account.\n\n'
+          'Your monthly limit only tracks expenses, so money moved to '
+          'savings is not counted against it.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _loadData() {
@@ -220,7 +242,8 @@ class _HomeScreenState extends State<HomeScreen> {
         },
         child: SingleChildScrollView(
           physics: AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.all(16),
+          // Clears the docked + button that rises above the bottom bar.
+          padding: EdgeInsets.fromLTRB(16, 16, 16, AppTheme.fabClearance),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -324,16 +347,25 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Income',
-                            style: TextStyle(color: Colors.white, fontSize: 14),
+                          // Shrink like the amount below rather than
+                          // breaking the word at large text sizes.
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Income',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                              ),
+                            ),
                           ),
                           SizedBox(height: 8),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              '₹${user?.monthlyIncome.toStringAsFixed(0) ?? '0'}',
+                              Money.format(user?.monthlyIncome ?? 0),
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 24,
@@ -361,16 +393,25 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Expenses',
-                            style: TextStyle(color: Colors.white, fontSize: 14),
+                          // Shrink like the amount below rather than
+                          // breaking the word at large text sizes.
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              'Expenses',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                              ),
+                            ),
                           ),
                           SizedBox(height: 8),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              '₹${monthlyTotal.toStringAsFixed(0)}',
+                              Money.format(monthlyTotal),
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 24,
@@ -389,11 +430,22 @@ class _HomeScreenState extends State<HomeScreen> {
               // Quick Actions Row removed
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 8, 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Available balance this month'),
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text('Available balance this month'),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.info_outline, size: 20),
+                            tooltip: 'How available balance is calculated',
+                            onPressed: () => _showBalanceInfo(context),
+                          ),
+                        ],
+                      ),
                       if (savingsProvider.historyError != null)
                         TextButton(
                           onPressed: () =>
@@ -403,17 +455,30 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         )
                       else if (!savingsProvider.historyLoaded)
-                        const LinearProgressIndicator()
+                        const Padding(
+                          padding: EdgeInsets.only(right: 12),
+                          child: LinearProgressIndicator(),
+                        )
                       else ...[
                         Text(
-                          '₹${savingsProvider.availableBalance(user?.monthlyIncome ?? 0, monthlyTotal, DateTime.now()).toStringAsFixed(2)}',
+                          Money.format(
+                            savingsProvider.availableBalance(
+                              user?.monthlyIncome ?? 0,
+                              monthlyTotal,
+                              DateTime.now(),
+                            ),
+                          ),
                           style: Theme.of(context).textTheme.headlineSmall,
                         ),
-                        const Text(
-                          'Income − expenses − savings deposits + withdrawals. Based on recorded activity this month; excludes any opening bank balance.',
-                        ),
-                        const Text(
-                          'Your spending limit tracks expenses separately; savings are not deducted from that limit again.',
+                        const SizedBox(height: 4),
+                        Text(
+                          'After expenses and savings this month',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
                         ),
                       ],
                     ],
@@ -435,9 +500,11 @@ class _HomeScreenState extends State<HomeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Recent Transactions',
-                    style: Theme.of(context).textTheme.displaySmall,
+                  Flexible(
+                    child: Text(
+                      'Recent Transactions',
+                      style: Theme.of(context).textTheme.displaySmall,
+                    ),
                   ),
                   TextButton(
                     onPressed: () {
@@ -460,6 +527,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: CircularProgressIndicator(),
                   ),
                 )
+              else if (recentExpenses.isEmpty &&
+                  expenseProvider.recentLoadFailed)
+                LoadErrorView(what: 'transactions', onRetry: _loadData)
               else if (recentExpenses.isEmpty)
                 Center(
                   child: Padding(

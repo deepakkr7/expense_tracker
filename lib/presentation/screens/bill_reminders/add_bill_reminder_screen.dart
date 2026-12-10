@@ -158,6 +158,7 @@ class _AddBillReminderScreenState extends State<AddBillReminderScreen> {
 
               // Category
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _selectedCategory,
                 decoration: InputDecoration(
                   labelText: 'Category',
@@ -166,12 +167,6 @@ class _AddBillReminderScreenState extends State<AddBillReminderScreen> {
                 dropdownColor: Theme.of(context).brightness == Brightness.dark
                     ? Theme.of(context).colorScheme.surface
                     : Colors.white,
-                style: TextStyle(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Colors.black,
-                  fontSize: 16,
-                ),
                 items: AppConstants.expenseCategories.map((category) {
                   return DropdownMenuItem(
                     value: category,
@@ -183,7 +178,12 @@ class _AddBillReminderScreenState extends State<AddBillReminderScreen> {
                           color: AppConstants.categoryColors[category],
                         ),
                         SizedBox(width: 12),
-                        Text(category),
+                        Flexible(
+                          child: Text(
+                            category,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ],
                     ),
                   );
@@ -223,6 +223,7 @@ class _AddBillReminderScreenState extends State<AddBillReminderScreen> {
               ),
               SizedBox(height: 24),
               DropdownButtonFormField<int>(
+                isExpanded: true,
                 initialValue: _reminderDaysBefore,
                 decoration: InputDecoration(
                   labelText: 'Remind Me',
@@ -231,12 +232,6 @@ class _AddBillReminderScreenState extends State<AddBillReminderScreen> {
                 dropdownColor: Theme.of(context).brightness == Brightness.dark
                     ? Theme.of(context).colorScheme.surface
                     : Colors.white,
-                style: TextStyle(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Colors.black,
-                  fontSize: 16,
-                ),
                 items: [
                   DropdownMenuItem(value: 0, child: Text('On due date')),
                   DropdownMenuItem(value: 1, child: Text('1 day before')),

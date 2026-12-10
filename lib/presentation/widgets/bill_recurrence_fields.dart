@@ -21,6 +21,7 @@ class BillRecurrenceFields extends StatelessWidget {
     return Column(
       children: [
         DropdownButtonFormField<RecurrenceType>(
+          isExpanded: true,
           initialValue: recurrenceType,
           decoration: const InputDecoration(
             labelText: 'Recurrence',

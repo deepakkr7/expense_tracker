@@ -115,11 +115,12 @@ class BorrowedMoneyProvider extends SessionNotifier {
         .listen(
           (transactions) {
             _borrowedMoney = transactions;
+            markLoaded();
             _calculateTotals();
             notifyListeners();
           },
-          onError: (error) {
-            _errorMessage = error.toString();
+          onError: (Object error) {
+            markLoadFailed(error);
             notifyListeners();
           },
         );
@@ -134,11 +135,12 @@ class BorrowedMoneyProvider extends SessionNotifier {
         .listen(
           (transactions) {
             _borrowedMoney = transactions;
+            markLoaded();
             _calculateTotals();
             notifyListeners();
           },
-          onError: (error) {
-            _errorMessage = error.toString();
+          onError: (Object error) {
+            markLoadFailed(error);
             notifyListeners();
           },
         );

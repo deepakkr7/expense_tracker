@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'session_notifier.dart';
 import '../data/models/savings_goal_model.dart';
 import '../data/models/savings_transfer_model.dart';
@@ -94,6 +95,9 @@ class SavingsGoalProvider extends SessionNotifier {
               notifyListeners();
             },
             onError: (Object error) {
+              // e.g. permission-denied when the deployed Firestore rules
+              // predate the savings_transfers collection.
+              debugPrint('Savings history failed to load: $error');
               _historyError = 'Could not load savings history.';
               notifyListeners();
             },
@@ -145,6 +149,7 @@ class SavingsGoalProvider extends SessionNotifier {
           (goals) {
             _goals = goals;
             _goalsLoaded = true;
+            markLoaded();
             _activeGoals = goals.where((g) => !g.isCompleted).toList();
             _completedGoals = goals.where((g) => g.isCompleted).toList();
             _isLoading = false;
@@ -152,7 +157,8 @@ class SavingsGoalProvider extends SessionNotifier {
             unawaited(refreshReminders());
             notifyListeners();
           },
-          onError: (error) {
+          onError: (Object error) {
+            markLoadFailed(error);
             _error = error.toString();
             _isLoading = false;
             notifyListeners();

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../providers/auth_provider.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/money.dart';
 
 class MonthlyReviewBottomSheet extends StatefulWidget {
   const MonthlyReviewBottomSheet({super.key});
@@ -82,13 +83,13 @@ class _MonthlyReviewBottomSheetState extends State<MonthlyReviewBottomSheet> {
       if (savedAmount > savingsGoal) {
         title = '🎉 Outstanding!';
         message =
-            'You saved ₹${savedAmount.toStringAsFixed(0)}, which is ₹${(savedAmount - savingsGoal).toStringAsFixed(0)} more than your goal! You\'re a savings superstar! 🌟';
+            'You saved ${Money.format(savedAmount)}, which is ${Money.format((savedAmount - savingsGoal))} more than your goal! You\'re a savings superstar! 🌟';
         icon = Icons.celebration;
         color = AppTheme.successColor;
       } else {
         title = '🎯 Perfect!';
         message =
-            'Congratulations! You achieved your savings goal of ₹${savingsGoal.toStringAsFixed(0)}! Keep up the excellent work! 💪';
+            'Congratulations! You achieved your savings goal of ${Money.format(savingsGoal)}! Keep up the excellent work! 💪';
         icon = Icons.check_circle;
         color = AppTheme.successColor;
       }
@@ -96,28 +97,28 @@ class _MonthlyReviewBottomSheetState extends State<MonthlyReviewBottomSheet> {
       // 70-99% of goal
       title = '👏 Great Job!';
       message =
-          'You saved ₹${savedAmount.toStringAsFixed(0)}! That\'s ${((savedAmount / savingsGoal) * 100).toStringAsFixed(0)}% of your goal. You\'re doing amazing! Just a little more effort next month! 💰';
+          'You saved ${Money.format(savedAmount)}! That\'s ${((savedAmount / savingsGoal) * 100).toStringAsFixed(0)}% of your goal. You\'re doing amazing! Just a little more effort next month! 💰';
       icon = Icons.thumb_up;
       color = AppTheme.primaryColor;
     } else if (savedAmount >= savingsGoal * 0.4 && savingsGoal > 0) {
       // 40-69% of goal
       title = '💛 Good Effort!';
       message =
-          'You saved ₹${savedAmount.toStringAsFixed(0)}. Every rupee counts! Keep building this habit, and you\'ll reach your goal soon! 🌱';
+          'You saved ${Money.format(savedAmount)}. Every rupee counts! Keep building this habit, and you\'ll reach your goal soon! 🌱';
       icon = Icons.trending_up;
       color = AppTheme.warningColor;
     } else if (savingsGoal > 0) {
       // Less than 40%
       title = '💪 Keep Going!';
       message =
-          'You saved ₹${savedAmount.toStringAsFixed(0)}. Starting is the hardest part, and you\'ve already begun! Try reviewing your expenses and finding small cuts for next month. You\'ve got this! 🚀';
+          'You saved ${Money.format(savedAmount)}. Starting is the hardest part, and you\'ve already begun! Try reviewing your expenses and finding small cuts for next month. You\'ve got this! 🚀';
       icon = Icons.lightbulb_outline;
       color = AppTheme.accentColor;
     } else {
       // No goal set
       title = '🎊 Well Done!';
       message =
-          'You saved ₹${savedAmount.toStringAsFixed(0)}! That\'s fantastic! Consider setting a monthly savings goal in your profile to track your progress. 📈';
+          'You saved ${Money.format(savedAmount)}! That\'s fantastic! Consider setting a monthly savings goal in your profile to track your progress. 📈';
       icon = Icons.stars;
       color = AppTheme.secondaryColor;
     }
@@ -336,7 +337,7 @@ class _MonthlyReviewBottomSheetState extends State<MonthlyReviewBottomSheet> {
                   Icon(Icons.flag, color: AppTheme.successColor, size: 20),
                   SizedBox(width: 8),
                   Text(
-                    'Your goal: ₹${savingsGoal.toStringAsFixed(0)}',
+                    'Your goal: ${Money.format(savingsGoal)}',
                     style: TextStyle(
                       color: AppTheme.readableColor(
                         context,

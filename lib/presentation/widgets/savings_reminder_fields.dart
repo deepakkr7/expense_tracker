@@ -31,6 +31,7 @@ class SavingsReminderFields extends StatelessWidget {
       ),
       if (enabled) ...[
         DropdownButtonFormField<int>(
+          isExpanded: true,
           initialValue: day,
           decoration: const InputDecoration(labelText: 'Day of each month'),
           items: List.generate(

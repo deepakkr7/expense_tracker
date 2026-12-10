@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
+  /// Bottom padding for scrolling lists under an extended floating action
+  /// button, so the button never covers the last item's actions.
+  static const double fabClearance = 88;
+
   static Color onColor(Color background) =>
       background.computeLuminance() > 0.179 ? Colors.black : Colors.white;
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../data/models/payment_qr_data.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/money.dart';
 
 class QRResultDialog extends StatefulWidget {
   final PaymentQRData qrData;
@@ -129,7 +130,7 @@ class _QRResultDialogState extends State<QRResultDialog>
                 context,
                 icon: Icons.currency_rupee,
                 label: 'Amount',
-                value: '₹${qrData.amount!.toStringAsFixed(2)}',
+                value: Money.format(qrData.amount!),
               ),
               SizedBox(height: 12),
             ],

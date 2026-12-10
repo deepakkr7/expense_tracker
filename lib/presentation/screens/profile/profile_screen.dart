@@ -5,6 +5,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
 import '../budget/budget_planner_screen.dart';
+import '../../../core/utils/money.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -444,13 +445,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             )
                           : Text(
                               user.baseMonthlyIncome > 0
-                                  ? '₹${user.baseMonthlyIncome.toStringAsFixed(2)}'
+                                  ? Money.format(user.baseMonthlyIncome)
                                   : 'Not set',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 color: user.baseMonthlyIncome > 0
-                                    ? AppTheme.successColor
+                                    ? AppTheme.readableColor(
+                                        context,
+                                        AppTheme.successColor,
+                                      )
                                     : Theme.of(
                                         context,
                                       ).colorScheme.onSurfaceVariant,
@@ -473,13 +477,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             )
                           : Text(
                               user.effectiveSpendingLimit > 0
-                                  ? '₹${user.effectiveSpendingLimit.toStringAsFixed(0)}'
+                                  ? Money.format(user.effectiveSpendingLimit)
                                   : 'Not set',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 color: user.effectiveSpendingLimit > 0
-                                    ? AppTheme.accentColor
+                                    ? AppTheme.readableColor(
+                                        context,
+                                        AppTheme.accentColor,
+                                      )
                                     : Theme.of(
                                         context,
                                       ).colorScheme.onSurfaceVariant,

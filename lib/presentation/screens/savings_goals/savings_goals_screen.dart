@@ -6,7 +6,9 @@ import '../../../data/models/savings_goal_model.dart';
 import '../../../core/theme/app_theme.dart';
 import 'add_savings_goal_screen.dart';
 import 'savings_goal_detail_screen.dart';
+import '../../widgets/load_error_view.dart';
 import '../../widgets/savings_history.dart';
+import '../../../core/utils/money.dart';
 
 class SavingsGoalsScreen extends StatefulWidget {
   const SavingsGoalsScreen({super.key});
@@ -41,6 +43,8 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
       appBar: AppBar(title: Text('Savings Goals')),
       body: savingsProvider.isLoading
           ? Center(child: CircularProgressIndicator())
+          : savingsProvider.loadFailed
+          ? LoadErrorView(what: 'savings goals', onRetry: _loadGoals)
           : savingsProvider.goals.isEmpty
           ? SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -65,7 +69,7 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
               ),
             )
           : SingleChildScrollView(
-              padding: EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(16, 16, 16, AppTheme.fabClearance),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -167,47 +171,58 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Total Saved',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontSize: 14,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Total Saved',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        fontSize: 14,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    '₹${provider.totalSaved.toStringAsFixed(0)}',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
+                    SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        Money.format(provider.totalSaved),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    'Total Target',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontSize: 14,
+              SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      'Total Target',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        fontSize: 14,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    '₹${provider.totalTarget.toStringAsFixed(0)}',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
+                    SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        Money.format(provider.totalTarget),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -302,7 +317,7 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        '₹${goal.currentAmount.toStringAsFixed(0)}',
+                        Money.format(goal.currentAmount),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -310,7 +325,7 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
                         ),
                       ),
                       Text(
-                        'of ₹${goal.targetAmount.toStringAsFixed(0)}',
+                        'of ${Money.format(goal.targetAmount)}',
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 12,
@@ -334,9 +349,10 @@ class _SavingsGoalsScreenState extends State<SavingsGoalsScreen> {
                 ),
               ),
               SizedBox(height: 8),
-              // Progress Info
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // Progress Info: wraps at large text sizes.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
                 children: [
                   Text(
                     '${(goal.progress * 100).toStringAsFixed(1)}% Complete',

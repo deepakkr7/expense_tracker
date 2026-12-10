@@ -4,6 +4,7 @@ import '../data/repositories/budget_repository.dart';
 import '../core/services/deepseek_service.dart';
 import '../core/constants/app_constants.dart';
 import '../core/utils/fallback_budget.dart';
+import '../core/utils/money.dart';
 
 class BudgetProvider extends SessionNotifier {
   final BudgetRepository _budgetRepository = BudgetRepository();
@@ -139,7 +140,7 @@ class BudgetProvider extends SessionNotifier {
       if (fallback.shortfall > 0) {
         _errorMessage =
             'Bills and selected debt repayments exceed your spending limit by '
-            '₹${fallback.shortfall.toStringAsFixed(2)}. Increase the limit or reduce commitments.';
+            '${Money.format(fallback.shortfall)}. Increase the limit or reduce commitments.';
       }
     }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/money.dart';
 
 class ZeroBudgetWarningDialog extends StatelessWidget {
   final String category;
@@ -27,7 +28,7 @@ class ZeroBudgetWarningDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'You are spending ₹${amount.toStringAsFixed(0)} on "$category" which has ₹0 budget allocation.',
+                'You are spending ${Money.format(amount)} on "$category" which has ₹0 budget allocation.',
                 style: TextStyle(fontSize: 16),
               ),
               SizedBox(height: 12),

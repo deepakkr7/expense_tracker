@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 /// Currency arithmetic uses minor units (paise), avoiding fractional-paise
 /// shares and binary floating point errors when saving amounts.
 class Money {
@@ -27,5 +29,24 @@ class Money {
           (total ~/ participants + (index < total % participants ? 1 : 0)) /
           100,
     );
+  }
+
+  static final _whole = NumberFormat.currency(
+    locale: 'en_IN',
+    symbol: '₹',
+    decimalDigits: 0,
+  );
+  static final _paise = NumberFormat.currency(
+    locale: 'en_IN',
+    symbol: '₹',
+    decimalDigits: 2,
+  );
+
+  /// The one way amounts are shown: Indian digit grouping, paise only when
+  /// there are any (₹65,000 · ₹26,695.25 · ₹1,00,000.50). Negative amounts
+  /// keep their sign (-₹500).
+  static String format(num amount) {
+    final paise = minor(amount);
+    return (paise % 100 == 0 ? _whole : _paise).format(paise / 100);
   }
 }

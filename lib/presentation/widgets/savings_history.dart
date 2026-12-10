@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../data/models/savings_transfer_model.dart';
+import '../../core/utils/money.dart';
 
 class SavingsHistory extends StatelessWidget {
   final List<SavingsTransferModel> transfers;
@@ -47,7 +48,7 @@ class SavingsHistory extends StatelessWidget {
             subtitle: Text(
               DateFormat('dd MMM yyyy, h:mm a').format(transfer.date),
             ),
-            trailing: Text('₹${transfer.amount.toStringAsFixed(2)}'),
+            trailing: Text(Money.format(transfer.amount)),
           ),
         ),
     ],

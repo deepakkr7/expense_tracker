@@ -7,6 +7,8 @@ import '../../../data/models/borrowed_money_model.dart';
 import '../../../core/theme/app_theme.dart';
 import 'add_borrowed_money_screen.dart';
 import 'edit_borrowed_money_screen.dart';
+import '../../widgets/load_error_view.dart';
+import '../../../core/utils/money.dart';
 
 class BorrowedMoneyScreen extends StatefulWidget {
   const BorrowedMoneyScreen({super.key});
@@ -68,200 +70,214 @@ class _BorrowedMoneyScreenState extends State<BorrowedMoneyScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Total Unpaid Card
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.red.shade800, Colors.red.shade900],
-              ),
-            ),
-            child: Column(
+      body: borrowedMoneyProvider.loadFailed
+          ? LoadErrorView(what: 'borrowed money', onRetry: _loadData)
+          : Column(
               children: [
-                Text(
-                  'Total Unpaid',
-                  style: TextStyle(color: Colors.white, fontSize: 14),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  '₹${totalUnpaid.toStringAsFixed(2)}',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 36,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  '${unpaidByPerson.length} ${unpaidByPerson.length == 1 ? 'person' : 'people'}',
-                  style: TextStyle(color: Colors.white, fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-
-          // Toggle Filter
-          Padding(
-            padding: EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: Icon(
-                      _showOnlyUnpaid
-                          ? Icons.check_circle
-                          : Icons.circle_outlined,
+                // Total Unpaid Card
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Colors.red.shade800, Colors.red.shade900],
                     ),
-                    label: Text(
-                      _showOnlyUnpaid ? 'Unpaid Only' : 'All Transactions',
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        _showOnlyUnpaid = !_showOnlyUnpaid;
-                        _loadData();
-                      });
-                    },
                   ),
-                ),
-              ],
-            ),
-          ),
-
-          // List of people
-          Expanded(
-            child: displayData.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.account_balance_wallet,
-                          size: 64,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  child: Column(
+                    children: [
+                      Text(
+                        'Total Unpaid',
+                        style: TextStyle(color: Colors.white, fontSize: 14),
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        Money.format(totalUnpaid),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 36,
+                          fontWeight: FontWeight.bold,
                         ),
-                        SizedBox(height: 16),
-                        Text(
-                          _showOnlyUnpaid
-                              ? 'No unpaid borrowed money'
-                              : 'No borrowed money records',
-                          style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        '${unpaidByPerson.length} ${unpaidByPerson.length == 1 ? 'person' : 'people'}',
+                        style: TextStyle(color: Colors.white, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Toggle Filter
+                Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: Icon(
+                            _showOnlyUnpaid
+                                ? Icons.check_circle
+                                : Icons.circle_outlined,
                           ),
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: displayData.length,
-                    itemBuilder: (context, index) {
-                      final personName = displayData.keys.elementAt(index);
-                      final totalAmount = displayData[personName]!;
-                      final transactions = borrowedMoneyProvider
-                          .getTransactionsForPerson(personName);
-                      final unpaidCount = transactions
-                          .where((t) => !t.isPaid)
-                          .length;
-
-                      return Card(
-                        margin: EdgeInsets.only(bottom: 12),
-                        child: InkWell(
-                          onTap: () {
-                            _showPersonDetails(
-                              context,
-                              personName,
-                              transactions,
-                            );
+                          label: Text(
+                            _showOnlyUnpaid
+                                ? 'Unpaid Only'
+                                : 'All Transactions',
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _showOnlyUnpaid = !_showOnlyUnpaid;
+                              _loadData();
+                            });
                           },
-                          borderRadius: BorderRadius.circular(12),
-                          child: Padding(
-                            padding: EdgeInsets.all(16),
-                            child: Row(
-                              children: [
-                                // Avatar
-                                CircleAvatar(
-                                  radius: 28,
-                                  backgroundColor: AppTheme.primaryColor
-                                      .withValues(alpha: 0.1),
-                                  child: Text(
-                                    personName[0].toUpperCase(),
-                                    style: TextStyle(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppTheme.readableColor(
-                                        context,
-                                        AppTheme.primaryColor,
-                                      ),
-                                    ),
-                                  ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // List of people
+                Expanded(
+                  child: displayData.isEmpty
+                      ? Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.account_balance_wallet,
+                                size: 64,
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
+                              SizedBox(height: 16),
+                              Text(
+                                _showOnlyUnpaid
+                                    ? 'No unpaid borrowed money'
+                                    : 'No borrowed money records',
+                                style: TextStyle(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
                                 ),
-                                SizedBox(width: 16),
-                                // Details
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                              ),
+                            ],
+                          ),
+                        )
+                      : ListView.builder(
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            16,
+                            AppTheme.fabClearance,
+                          ),
+                          itemCount: displayData.length,
+                          itemBuilder: (context, index) {
+                            final personName = displayData.keys.elementAt(
+                              index,
+                            );
+                            final totalAmount = displayData[personName]!;
+                            final transactions = borrowedMoneyProvider
+                                .getTransactionsForPerson(personName);
+                            final unpaidCount = transactions
+                                .where((t) => !t.isPaid)
+                                .length;
+
+                            return Card(
+                              margin: EdgeInsets.only(bottom: 12),
+                              child: InkWell(
+                                onTap: () {
+                                  _showPersonDetails(
+                                    context,
+                                    personName,
+                                    transactions,
+                                  );
+                                },
+                                borderRadius: BorderRadius.circular(12),
+                                child: Padding(
+                                  padding: EdgeInsets.all(16),
+                                  child: Row(
                                     children: [
-                                      Text(
-                                        personName,
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
+                                      // Avatar
+                                      CircleAvatar(
+                                        radius: 28,
+                                        backgroundColor: AppTheme.primaryColor
+                                            .withValues(alpha: 0.1),
+                                        child: Text(
+                                          personName[0].toUpperCase(),
+                                          style: TextStyle(
+                                            fontSize: 24,
+                                            fontWeight: FontWeight.bold,
+                                            color: AppTheme.readableColor(
+                                              context,
+                                              AppTheme.primaryColor,
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                      SizedBox(height: 4),
-                                      Text(
-                                        _showOnlyUnpaid
-                                            ? '$unpaidCount unpaid ${unpaidCount == 1 ? 'transaction' : 'transactions'}'
-                                            : '${transactions.length} total ${transactions.length == 1 ? 'transaction' : 'transactions'}',
-                                        style: TextStyle(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onSurfaceVariant,
-                                          fontSize: 12,
+                                      SizedBox(width: 16),
+                                      // Details
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              personName,
+                                              style: TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            SizedBox(height: 4),
+                                            Text(
+                                              _showOnlyUnpaid
+                                                  ? '$unpaidCount unpaid ${unpaidCount == 1 ? 'transaction' : 'transactions'}'
+                                                  : '${transactions.length} total ${transactions.length == 1 ? 'transaction' : 'transactions'}',
+                                              style: TextStyle(
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.onSurfaceVariant,
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                          ],
                                         ),
+                                      ),
+                                      // Amount
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          Text(
+                                            Money.format(totalAmount),
+                                            style: TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.bold,
+                                              color: _showOnlyUnpaid
+                                                  ? Colors.red.shade600
+                                                  : AppTheme.primaryColor,
+                                            ),
+                                          ),
+                                          SizedBox(height: 4),
+                                          Icon(
+                                            Icons.chevron_right,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
                                 ),
-                                // Amount
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      '₹${totalAmount.toStringAsFixed(0)}',
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: _showOnlyUnpaid
-                                            ? Colors.red.shade600
-                                            : AppTheme.primaryColor,
-                                      ),
-                                    ),
-                                    SizedBox(height: 4),
-                                    Icon(
-                                      Icons.chevron_right,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                  ),
-          ),
-        ],
-      ),
+                ),
+              ],
+            ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           await Navigator.push(
@@ -376,7 +392,7 @@ class _BorrowedMoneyScreenState extends State<BorrowedMoneyScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '₹${transaction.amount.toStringAsFixed(0)}',
+                        Money.format(transaction.amount),
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,

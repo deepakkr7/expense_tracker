@@ -4,6 +4,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/savings_reminder_plan.dart';
+import '../utils/money.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -90,7 +91,7 @@ class NotificationService {
       id: 0,
       title: 'Monthly Limit Exceeded!',
       body:
-          'You have exceeded your monthly limit of ₹${limit.toStringAsFixed(0)}. Current total: ₹${currentTotal.toStringAsFixed(0)}',
+          'You have exceeded your monthly limit of ${Money.format(limit)}. Current total: ${Money.format(currentTotal)}',
       notificationDetails: platformChannelSpecifics,
     );
   }

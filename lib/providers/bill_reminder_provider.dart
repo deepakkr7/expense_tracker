@@ -197,7 +197,7 @@ class BillReminderProvider extends SessionNotifier {
           id: notificationId(bill.id),
           title: 'Reminder: ${bill.billName}',
           body:
-              '₹${bill.amount.toStringAsFixed(0)} due on ${bill.dueDate.day}/${bill.dueDate.month}/${bill.dueDate.year}',
+              '${Money.format(bill.amount)} due on ${bill.dueDate.day}/${bill.dueDate.month}/${bill.dueDate.year}',
           scheduledDate: reminderDate,
         );
       } else if (DateTime(
@@ -213,7 +213,7 @@ class BillReminderProvider extends SessionNotifier {
           id: notificationId(bill.id),
           title: 'Bill Due: ${bill.billName}',
           body:
-              '₹${bill.amount.toStringAsFixed(0)} is due on ${bill.dueDate.day}/${bill.dueDate.month}',
+              '${Money.format(bill.amount)} is due on ${bill.dueDate.day}/${bill.dueDate.month}',
           scheduledDate: DateTime(
             bill.dueDate.year,
             bill.dueDate.month,
@@ -253,11 +253,12 @@ class BillReminderProvider extends SessionNotifier {
           .listen(
             (bills) {
               _bills = bills;
+              markLoaded();
               refreshReminders();
               notifyListeners();
             },
-            onError: (error) {
-              _errorMessage = error.toString();
+            onError: (Object error) {
+              markLoadFailed(error);
               notifyListeners();
             },
           ),

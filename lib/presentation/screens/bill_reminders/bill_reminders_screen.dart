@@ -7,6 +7,8 @@ import '../../../data/models/bill_reminder_model.dart';
 import '../../../core/theme/app_theme.dart';
 import 'add_bill_reminder_screen.dart';
 import 'edit_bill_reminder_screen.dart';
+import '../../widgets/load_error_view.dart';
+import '../../../core/utils/money.dart';
 
 class BillRemindersScreen extends StatefulWidget {
   const BillRemindersScreen({super.key});
@@ -102,25 +104,27 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
           ],
         ),
       ),
-      body: Column(
-        children: [
-          // Summary Card
-          _buildSummaryCard(billsByStatus),
-
-          // Tab Views
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
+      body: billProvider.loadFailed
+          ? LoadErrorView(what: 'bills', onRetry: _loadData)
+          : Column(
               children: [
-                _buildBillsList(billsByStatus['upcoming']!, 'upcoming'),
-                _buildBillsList(billsByStatus['overdue']!, 'overdue'),
-                _buildBillsList(billsByStatus['paid']!, 'paid'),
-                _buildBillsList(billsByStatus['closed']!, 'closed'),
+                // Summary Card
+                _buildSummaryCard(billsByStatus),
+
+                // Tab Views
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildBillsList(billsByStatus['upcoming']!, 'upcoming'),
+                      _buildBillsList(billsByStatus['overdue']!, 'overdue'),
+                      _buildBillsList(billsByStatus['paid']!, 'paid'),
+                      _buildBillsList(billsByStatus['closed']!, 'closed'),
+                    ],
+                  ),
+                ),
               ],
             ),
-          ),
-        ],
-      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           await Navigator.push(
@@ -155,14 +159,14 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
               _buildStat(
                 'Upcoming',
                 upcoming.length.toString(),
-                '₹${BillReminderProvider.totalAmount(upcoming).toStringAsFixed(0)}',
+                Money.format(BillReminderProvider.totalAmount(upcoming)),
                 Colors.white,
               ),
               Container(width: 1, height: 40, color: Colors.white30),
               _buildStat(
                 'Overdue',
                 overdue.length.toString(),
-                '₹${BillReminderProvider.totalAmount(overdue).toStringAsFixed(0)}',
+                Money.format(BillReminderProvider.totalAmount(overdue)),
                 Colors.red.shade100,
               ),
             ],
@@ -234,7 +238,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
     }
 
     return ListView.builder(
-      padding: EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, AppTheme.fabClearance),
       itemCount: bills.length,
       itemBuilder: (context, index) {
         final bill = bills[index];
@@ -378,7 +382,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        '₹${bill.amount.toStringAsFixed(0)}',
+                        Money.format(bill.amount),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,

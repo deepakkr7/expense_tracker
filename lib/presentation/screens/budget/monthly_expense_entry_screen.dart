@@ -6,6 +6,7 @@ import '../../../providers/expense_provider.dart';
 import '../../../providers/budget_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/money.dart';
 
 class MonthlyExpenseEntryScreen extends StatefulWidget {
   const MonthlyExpenseEntryScreen({super.key});
@@ -157,18 +158,22 @@ class _MonthlyExpenseEntryScreenState extends State<MonthlyExpenseEntryScreen> {
                     style: TextStyle(color: Colors.white, fontSize: 14),
                   ),
                   SizedBox(height: 8),
-                  Text(
-                    '₹${monthlyTotal.toStringAsFixed(0)}',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 36,
-                      fontWeight: FontWeight.bold,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      Money.format(monthlyTotal),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 36,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   if (budget != null) ...[
                     SizedBox(height: 8),
                     Text(
-                      'Budget: ₹${budget.categoryBudgets.values.fold(0.0, (sum, val) => sum + val).toStringAsFixed(0)}',
+                      'Budget: ${Money.format(budget.categoryBudgets.values.fold(0.0, (sum, val) => sum + val))}',
                       style: TextStyle(color: Colors.white, fontSize: 14),
                     ),
                   ],
@@ -264,7 +269,7 @@ class _MonthlyExpenseEntryScreenState extends State<MonthlyExpenseEntryScreen> {
                                   ),
                                   if (budgetAmount > 0)
                                     Text(
-                                      'Budget: ₹${budgetAmount.toStringAsFixed(0)}',
+                                      'Budget: ${Money.format(budgetAmount)}',
                                       style: TextStyle(
                                         color: Theme.of(
                                           context,
@@ -275,37 +280,56 @@ class _MonthlyExpenseEntryScreenState extends State<MonthlyExpenseEntryScreen> {
                                 ],
                               ),
                             ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  '₹${spent.toStringAsFixed(0)}',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color: percentage > 1.0
-                                        ? AppTheme.errorColor
-                                        : percentage > 0.8
-                                        ? AppTheme.warningColor
-                                        : AppTheme.successColor,
-                                  ),
-                                ),
-                                if (budgetAmount > 0)
-                                  Text(
-                                    '${(percentage * 100).toStringAsFixed(0)}%',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: percentage > 1.0
-                                          ? AppTheme.errorColor
-                                          : percentage > 0.8
-                                          ? AppTheme.warningColor
-                                          : Theme.of(
-                                              context,
-                                            ).colorScheme.onSurfaceVariant,
+                            const SizedBox(width: 12),
+                            // Shrinks rather than squeezing the category
+                            // name at large text sizes.
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth:
+                                    MediaQuery.sizeOf(context).width * 0.3,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      Money.format(spent),
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: percentage > 1.0
+                                            ? AppTheme.readableColor(
+                                                context,
+                                                AppTheme.errorColor,
+                                              )
+                                            : Theme.of(
+                                                context,
+                                              ).colorScheme.onSurface,
+                                      ),
                                     ),
-                                  ),
-                              ],
+                                    if (budgetAmount > 0)
+                                      Text(
+                                        '${(percentage * 100).toStringAsFixed(0)}%',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: percentage > 0.8
+                                              ? AppTheme.readableColor(
+                                                  context,
+                                                  percentage > 1.0
+                                                      ? AppTheme.errorColor
+                                                      : AppTheme.warningColor,
+                                                )
+                                              : Theme.of(
+                                                  context,
+                                                ).colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -340,16 +364,19 @@ class _MonthlyExpenseEntryScreenState extends State<MonthlyExpenseEntryScreen> {
                                     : 'On track',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: percentage > 1.0
-                                      ? AppTheme.errorColor
-                                      : percentage > 0.8
-                                      ? AppTheme.warningColor
-                                      : AppTheme.successColor,
+                                  color: AppTheme.readableColor(
+                                    context,
+                                    percentage > 1.0
+                                        ? AppTheme.errorColor
+                                        : percentage > 0.8
+                                        ? AppTheme.warningColor
+                                        : AppTheme.successColor,
+                                  ),
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                               Text(
-                                'Remaining: ₹${(budgetAmount - spent).toStringAsFixed(0)}',
+                                'Remaining: ${Money.format((budgetAmount - spent))}',
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: Theme.of(

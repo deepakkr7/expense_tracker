@@ -31,6 +31,7 @@ class SplitExpenseProvider extends SessionNotifier {
         .listen(
           (expenses) {
             _splitExpenses = expenses;
+            markLoaded();
             _pendingSplitExpenses = expenses.where((exp) {
               return exp.settled.values.any((settled) => !settled);
             }).toList();
@@ -38,7 +39,8 @@ class SplitExpenseProvider extends SessionNotifier {
             _error = null;
             notifyListeners();
           },
-          onError: (error) {
+          onError: (Object error) {
+            markLoadFailed(error);
             _error = error.toString();
             _isLoading = false;
             notifyListeners();

@@ -240,6 +240,7 @@ class _EditExpenseScreenState extends State<EditExpenseScreen> {
               // Category Dropdown (hide for income)
               if (!widget.expense.isIncome) ...[
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue:
                       AppConstants.expenseCategories.contains(_selectedCategory)
                       ? _selectedCategory
@@ -275,14 +276,10 @@ class _EditExpenseScreenState extends State<EditExpenseScreen> {
                                 children: [
                                   Icon(icon, color: color, size: 20),
                                   SizedBox(width: 12),
-                                  Text(
-                                    category,
-                                    style: TextStyle(
-                                      color:
-                                          Theme.of(context).brightness ==
-                                              Brightness.dark
-                                          ? Colors.white
-                                          : Colors.black87,
+                                  Flexible(
+                                    child: Text(
+                                      category,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                 ],

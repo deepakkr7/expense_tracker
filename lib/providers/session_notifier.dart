@@ -20,6 +20,23 @@ class SessionNotifier extends ChangeNotifier {
     _subscriptions.remove(key)?.cancel();
   }
 
+  bool _loadFailed = false;
+
+  /// True when the last attempt to load this provider's list failed, so
+  /// screens can show an error with Retry instead of an empty list that
+  /// reads as "nothing here". Separate from action errors (a failed save
+  /// must not hide data that loaded fine).
+  bool get loadFailed => _loadFailed;
+
+  @protected
+  void markLoaded() => _loadFailed = false;
+
+  @protected
+  void markLoadFailed(Object error) {
+    debugPrint('$runtimeType load failed: $error');
+    _loadFailed = true;
+  }
+
   @override
   void notifyListeners() {
     if (!_disposed) super.notifyListeners();

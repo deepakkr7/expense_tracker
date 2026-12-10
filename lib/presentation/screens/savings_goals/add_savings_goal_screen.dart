@@ -171,6 +171,7 @@ class _AddSavingsGoalScreenState extends State<AddSavingsGoalScreen> {
 
               // Category
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _selectedCategory,
                 decoration: InputDecoration(
                   labelText: 'Category',
@@ -179,12 +180,6 @@ class _AddSavingsGoalScreenState extends State<AddSavingsGoalScreen> {
                 dropdownColor: Theme.of(context).brightness == Brightness.dark
                     ? Theme.of(context).colorScheme.surface
                     : Colors.white,
-                style: TextStyle(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? Colors.white
-                      : Colors.black,
-                  fontSize: 16,
-                ),
                 items: SavingsGoalCategories.all.map((category) {
                   return DropdownMenuItem(
                     value: category,
@@ -195,7 +190,12 @@ class _AddSavingsGoalScreenState extends State<AddSavingsGoalScreen> {
                           style: TextStyle(fontSize: 20),
                         ),
                         SizedBox(width: 12),
-                        Text(category),
+                        Flexible(
+                          child: Text(
+                            category,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
                       ],
                     ),
                   );

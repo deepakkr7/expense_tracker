@@ -72,10 +72,11 @@ class FriendProvider extends SessionNotifier {
           .listen(
             (friends) {
               _friends = friends;
+              markLoaded();
               notifyListeners();
             },
-            onError: (error) {
-              _errorMessage = error.toString();
+            onError: (Object error) {
+              markLoadFailed(error);
               notifyListeners();
             },
           ),

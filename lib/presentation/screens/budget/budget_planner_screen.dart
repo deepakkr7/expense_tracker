@@ -10,6 +10,7 @@ import '../../../data/models/budget_model.dart';
 import '../../../data/models/bill_reminder_model.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/money.dart';
 
 class BudgetPlannerScreen extends StatefulWidget {
   const BudgetPlannerScreen({super.key});
@@ -156,13 +157,13 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'You have ₹${totalDebt.toStringAsFixed(0)} in Unpaid Debt. How would you like the AI to handle this?',
+                'You have ${Money.format(totalDebt)} in Unpaid Debt. How would you like the AI to handle this?',
               ),
               SizedBox(height: 16),
               ListTile(
                 title: Text('Aggressive'),
                 subtitle: Text(
-                  'Pay it off in full (₹${totalDebt.toStringAsFixed(0)})',
+                  'Pay it off in full (${Money.format(totalDebt)})',
                 ),
                 onTap: () => Navigator.pop(context, 'aggressive'),
                 leading: Icon(Icons.flash_on, color: AppTheme.warningColor),
@@ -271,7 +272,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Your total budget (₹${totalBudget.toStringAsFixed(0)}) exceeds your monthly limit (₹${limit.toStringAsFixed(0)}) by ₹${excess.toStringAsFixed(0)}.',
+                'Your total budget (${Money.format(totalBudget)}) exceeds your monthly limit (${Money.format(limit)}) by ${Money.format(excess)}.',
               ),
               SizedBox(height: 16),
               Text(
@@ -448,7 +449,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
                       children: [
                         Text(entry.key),
                         Text(
-                          '₹${entry.value.toStringAsFixed(0)}',
+                          Money.format(entry.value),
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ],
@@ -477,7 +478,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
         children: [
           Text(label, style: TextStyle(fontWeight: FontWeight.w500)),
           Text(
-            '₹${value.toStringAsFixed(0)}',
+            Money.format(value),
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
         ],
@@ -511,9 +512,11 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Month Selector
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            // Month Selector: wraps onto two lines at large text sizes.
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 16,
+              runSpacing: 8,
               children: [
                 ChoiceChip(
                   label: Text('Current Month'),
@@ -527,7 +530,6 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
                     }
                   },
                 ),
-                SizedBox(width: 16),
                 ChoiceChip(
                   label: Text('Next Month'),
                   selected: _selectedMonth == nextMonth,
@@ -573,7 +575,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
             SizedBox(height: 24),
 
             Text(
-              'Your Monthly Limit: ₹${context.read<AuthProvider>().currentUser?.effectiveSpendingLimit.toStringAsFixed(0) ?? 0}',
+              'Your Monthly Limit: ${Money.format(context.read<AuthProvider>().currentUser?.effectiveSpendingLimit ?? 0)}',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center,
             ),
@@ -661,7 +663,7 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
                             ),
                           )
                         : Text(
-                            '₹${entry.value.toStringAsFixed(0)}',
+                            Money.format(entry.value),
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,

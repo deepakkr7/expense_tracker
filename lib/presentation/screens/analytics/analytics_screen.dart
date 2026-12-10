@@ -9,6 +9,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../widgets/charts/category_pie_chart.dart';
 import '../../widgets/charts/spending_line_chart.dart';
 import '../../widgets/charts/budget_comparison_chart.dart';
+import '../../../core/utils/money.dart';
 
 class AnalyticsScreen extends StatefulWidget {
   const AnalyticsScreen({super.key});
@@ -79,7 +80,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Analytics'),
+        // Shrinks rather than truncating when the month picker and a
+        // large text size leave little room.
+        title: FittedBox(fit: BoxFit.scaleDown, child: Text('Analytics')),
         actions: [
           IconButton(
             icon: Icon(Icons.chevron_left),
@@ -203,23 +206,29 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Total Spending',
-                  style: TextStyle(color: Colors.white, fontSize: 14),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  '₹${total.toStringAsFixed(2)}',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Total Spending',
+                    style: TextStyle(color: Colors.white, fontSize: 14),
                   ),
-                ),
-              ],
+                  SizedBox(height: 8),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      Money.format(total),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             Icon(Icons.show_chart, color: Colors.white, size: 48),
           ],
@@ -347,7 +356,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               ),
             ),
             trailing: Text(
-              '₹${category.value.toStringAsFixed(0)}',
+              Money.format(category.value),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 color: AppTheme.readableColor(context, color),

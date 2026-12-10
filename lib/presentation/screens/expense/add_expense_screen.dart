@@ -488,15 +488,12 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
 
             // Category Dropdown - Fixed for dark mode
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _selectedCategory,
               decoration: InputDecoration(labelText: 'Category *'),
               dropdownColor: isDark
                   ? Theme.of(context).colorScheme.surface
                   : Colors.white,
-              style: TextStyle(
-                fontSize: 16,
-                color: isDark ? Colors.white : Colors.black,
-              ),
               items:
                   (widget.isIncome
                           ? [
@@ -521,10 +518,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                             children: [
                               Icon(icon, color: color, size: 20),
                               SizedBox(width: 12),
-                              Text(
-                                category,
-                                style: TextStyle(
-                                  color: isDark ? Colors.white : Colors.black,
+                              Flexible(
+                                child: Text(
+                                  category,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                             ],

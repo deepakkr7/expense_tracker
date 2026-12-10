@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'session_notifier.dart';
 import '../data/models/expense_model.dart';
 import '../data/repositories/expense_repository.dart';
@@ -157,6 +158,15 @@ class ExpenseProvider extends SessionNotifier {
     }
   }
 
+  bool _recentFailed = false;
+  bool _historyFailed = false;
+
+  /// The recent-transactions stream failed; Home shows Retry, not "empty".
+  bool get recentLoadFailed => _recentFailed;
+
+  /// The history stream failed; All Transactions shows Retry, not "empty".
+  bool get historyLoadFailed => _historyFailed;
+
   /// Streams the latest [recentLimit] transactions.
   void loadRecentExpenses(String userId) {
     watch(
@@ -166,9 +176,12 @@ class ExpenseProvider extends SessionNotifier {
           .listen(
             (expenses) {
               _recentExpenses = expenses;
+              _recentFailed = false;
               notifyListeners();
             },
             onError: (error) {
+              debugPrint('Recent transactions failed to load: $error');
+              _recentFailed = true;
               _errorMessage = error.toString();
               notifyListeners();
             },
@@ -190,10 +203,13 @@ class ExpenseProvider extends SessionNotifier {
             (expenses) {
               _history = expenses;
               _historyLoading = false;
+              _historyFailed = false;
               notifyListeners();
             },
             onError: (error) {
+              debugPrint('Transaction history failed to load: $error');
               _historyLoading = false;
+              _historyFailed = true;
               _errorMessage = error.toString();
               notifyListeners();
             },
@@ -207,6 +223,7 @@ class ExpenseProvider extends SessionNotifier {
     _history = [];
     _historyLimit = 0;
     _historyLoading = false;
+    _historyFailed = false;
   }
 
   /// Starts (or shares) a live subscription to [month]. Every call must be

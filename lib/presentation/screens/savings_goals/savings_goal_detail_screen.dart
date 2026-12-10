@@ -159,8 +159,8 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
           SnackBar(
             content: Text(
               withdrawal
-                  ? '₹${amount.toStringAsFixed(2)} withdrawn'
-                  : '₹${amount.toStringAsFixed(2)} added to goal!',
+                  ? '${Money.format(amount)} withdrawn'
+                  : '${Money.format(amount)} added to goal!',
             ),
             backgroundColor: AppTheme.successColor,
           ),
@@ -402,7 +402,7 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
                 Expanded(
                   child: _buildStatCard(
                     'Saved',
-                    '₹${goal.currentAmount.toStringAsFixed(0)}',
+                    Money.format(goal.currentAmount),
                     Colors.green,
                   ),
                 ),
@@ -410,7 +410,7 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
                 Expanded(
                   child: _buildStatCard(
                     'Target',
-                    '₹${goal.targetAmount.toStringAsFixed(0)}',
+                    Money.format(goal.targetAmount),
                     AppTheme.primaryColor,
                   ),
                 ),
@@ -422,7 +422,7 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
                 Expanded(
                   child: _buildStatCard(
                     'Remaining',
-                    '₹${goal.remainingAmount.toStringAsFixed(0)}',
+                    Money.format(goal.remainingAmount),
                     Colors.orange,
                   ),
                 ),
@@ -431,7 +431,7 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
                   Expanded(
                     child: _buildStatCard(
                       'Monthly',
-                      '₹${goal.suggestedMonthlySaving!.toStringAsFixed(0)}',
+                      Money.format(goal.suggestedMonthlySaving!),
                       Colors.blue,
                     ),
                   ),

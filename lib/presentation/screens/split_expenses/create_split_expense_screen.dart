@@ -10,6 +10,7 @@ import '../../../data/models/split_expense_model.dart';
 import '../../../data/models/expense_model.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/split_preview.dart';
+import '../../../core/utils/money.dart';
 
 class CreateSplitExpenseScreen extends StatefulWidget {
   const CreateSplitExpenseScreen({super.key});
@@ -153,7 +154,7 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Split expense created! Your share (₹${userShare.toStringAsFixed(0)}) added to expenses.',
+              'Split expense created! Your share (${Money.format(userShare)}) added to expenses.',
             ),
             backgroundColor: AppTheme.successColor,
           ),
@@ -421,7 +422,7 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
                         ],
                       ),
                       Text(
-                        '₹${_preview().yourShare.toStringAsFixed(2)}',
+                        Money.format(_preview().yourShare),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -456,14 +457,12 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
                           ),
                         )
                       else ...[
-                        Text(
-                          'You pay ₹${_preview().yourShare.toStringAsFixed(2)}',
-                        ),
+                        Text('You pay ${Money.format(_preview().yourShare)}'),
                         for (final friend in friendProvider.friends.where(
                           (friend) => _preview().friends.containsKey(friend.id),
                         ))
                           Text(
-                            '${friend.name} owes ₹${_preview().friends[friend.id]!.toStringAsFixed(2)}',
+                            '${friend.name} owes ${Money.format(_preview().friends[friend.id]!)}',
                           ),
                       ],
                     ],

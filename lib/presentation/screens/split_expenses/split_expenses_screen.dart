@@ -7,6 +7,8 @@ import '../../../providers/friend_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import 'create_split_expense_screen.dart';
 import 'split_expense_detail_screen.dart';
+import '../../widgets/load_error_view.dart';
+import '../../../core/utils/money.dart';
 
 class SplitExpensesScreen extends StatefulWidget {
   const SplitExpensesScreen({super.key});
@@ -53,7 +55,10 @@ class _SplitExpensesScreenState extends State<SplitExpensesScreen> {
       appBar: AppBar(title: Text('Split Expenses'), elevation: 0),
       body: splitProvider.isLoading
           ? Center(child: CircularProgressIndicator())
+          : splitProvider.loadFailed
+          ? LoadErrorView(what: 'split expenses', onRetry: _loadData)
           : SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: AppTheme.fabClearance),
               child: Column(
                 children: [
                   // Summary Card
@@ -85,7 +90,7 @@ class _SplitExpensesScreenState extends State<SplitExpensesScreen> {
                         ),
                         SizedBox(height: 8),
                         Text(
-                          '₹${totalOwed.toStringAsFixed(0)}',
+                          Money.format(totalOwed),
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 36,
@@ -170,7 +175,7 @@ class _SplitExpensesScreenState extends State<SplitExpensesScreen> {
                             ),
                           ),
                           trailing: Text(
-                            '₹${amount.abs().toStringAsFixed(0)}',
+                            Money.format(amount.abs()),
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
@@ -271,7 +276,7 @@ class _SplitExpensesScreenState extends State<SplitExpensesScreen> {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                '₹${expense.totalAmount.toStringAsFixed(0)}',
+                                Money.format(expense.totalAmount),
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,

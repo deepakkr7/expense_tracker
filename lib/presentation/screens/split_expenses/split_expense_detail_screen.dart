@@ -6,6 +6,7 @@ import '../../../providers/split_expense_provider.dart';
 import '../../../providers/friend_provider.dart';
 import '../../../data/models/split_expense_model.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/money.dart';
 
 class SplitExpenseDetailScreen extends StatefulWidget {
   final SplitExpenseModel expense;
@@ -73,7 +74,7 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
                   ),
                   SizedBox(height: 16),
                   Text(
-                    '₹${widget.expense.totalAmount.toStringAsFixed(0)}',
+                    Money.format(widget.expense.totalAmount),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 48,
@@ -227,7 +228,7 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              '₹${amount.toStringAsFixed(0)}',
+                              Money.format(amount),
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
@@ -282,7 +283,7 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
       builder: (ctx) => AlertDialog(
         title: Text('Confirm Settlement'),
         content: Text(
-          'Mark ₹${amount.toStringAsFixed(0)} from $friendName as settled?',
+          'Mark ${Money.format(amount)} from $friendName as settled?',
         ),
         actions: [
           TextButton(
