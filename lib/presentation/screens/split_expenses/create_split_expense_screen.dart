@@ -11,6 +11,7 @@ import '../../../data/models/expense_model.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/split_preview.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/user_message.dart';
 
 class CreateSplitExpenseScreen extends StatefulWidget {
   const CreateSplitExpenseScreen({super.key});
@@ -162,9 +163,16 @@ class _CreateSplitExpenseScreenState extends State<CreateSplitExpenseScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userMessage(
+                e,
+                "Couldn't save the split. Check your connection and try again.",
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) {

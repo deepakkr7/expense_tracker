@@ -10,6 +10,7 @@ import '../../../core/utils/money.dart';
 import '../../widgets/savings_history.dart';
 import 'package:uuid/uuid.dart';
 import '../../widgets/savings_reminder_fields.dart';
+import '../../../core/utils/user_message.dart';
 
 class SavingsGoalDetailScreen extends StatefulWidget {
   final SavingsGoalModel goal;
@@ -168,9 +169,20 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is StateError && e.message.contains('exceeds')
+                  ? "You can't withdraw more than this goal has saved."
+                  : e is ArgumentError
+                  ? '${e.message}'
+                  : userMessage(
+                      e,
+                      "Couldn't update the goal. Check your connection and try again.",
+                    ),
+            ),
+          ),
+        );
       }
     } finally {
       _savingTransfer = false;
@@ -292,9 +304,16 @@ class _SavingsGoalDetailScreenState extends State<SavingsGoalDetailScreen> {
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Error: $e')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                userMessage(
+                  e,
+                  "Couldn't delete the goal. Check your connection and try again.",
+                ),
+              ),
+            ),
+          );
         }
       }
     }

@@ -7,6 +7,7 @@ import '../../../data/models/savings_goal_model.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../widgets/savings_reminder_fields.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../core/utils/user_message.dart';
 
 class AddSavingsGoalScreen extends StatefulWidget {
   const AddSavingsGoalScreen({super.key});
@@ -104,9 +105,16 @@ class _AddSavingsGoalScreenState extends State<AddSavingsGoalScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userMessage(
+                e,
+                "Couldn't create the goal. Check your connection and try again.",
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) {

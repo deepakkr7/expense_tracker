@@ -7,6 +7,7 @@ import '../../../core/services/notification_service.dart';
 import '../../../core/services/privacy_preferences.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../core/utils/user_message.dart';
 
 class PrivacyScreen extends StatefulWidget {
   const PrivacyScreen({super.key});
@@ -157,7 +158,12 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
       await AuthRepository().logout();
       if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
     } catch (e) {
-      _error(e.toString());
+      _error(
+        userMessage(
+          e,
+          "Couldn't delete your account. Check your connection and try again.",
+        ),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }

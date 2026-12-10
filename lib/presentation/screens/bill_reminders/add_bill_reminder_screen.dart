@@ -10,6 +10,7 @@ import '../../../providers/bill_reminder_provider.dart';
 import '../../../data/models/bill_reminder_model.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/utils/user_message.dart';
 
 class AddBillReminderScreen extends StatefulWidget {
   const AddBillReminderScreen({super.key});
@@ -98,9 +99,16 @@ class _AddBillReminderScreenState extends State<AddBillReminderScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userMessage(
+                e,
+                "Couldn't save the bill. Check your connection and try again.",
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) {

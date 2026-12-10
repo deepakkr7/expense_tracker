@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
 import '../budget/budget_planner_screen.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/user_message.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -117,9 +118,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userMessage(
+                e,
+                "Couldn't save your profile. Check your connection and try again.",
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) {
@@ -232,9 +240,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userMessage(e, "Couldn't update your photo. Try again."),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) {
@@ -265,9 +277,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userMessage(e, "Couldn't remove your photo. Try again."),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) {

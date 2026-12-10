@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/user_message.dart';
 
 class MonthlyIncomeScreen extends StatefulWidget {
   const MonthlyIncomeScreen({super.key});
@@ -348,9 +349,16 @@ class _MonthlySavingsScreenState extends State<MonthlySavingsScreen>
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userMessage(
+                e,
+                "Couldn't save your income. Check your connection and try again.",
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) {

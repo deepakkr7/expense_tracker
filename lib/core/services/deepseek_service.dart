@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'backend_service.dart';
 import 'privacy_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../utils/user_message.dart';
 
 class DeepSeekService {
   Future<String> _complete(
@@ -10,12 +11,12 @@ class DeepSeekService {
   ) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (!await PrivacyPreferences.aiEnabled()) {
-      throw Exception(
+      throw UserFacingException(
         'Enable optional AI assistance in More > Privacy & Account first.',
       );
     }
     if (uid == null || FirebaseAuth.instance.currentUser?.uid != uid) {
-      throw Exception('Your session changed. Please try again.');
+      throw UserFacingException('Your session changed. Please try again.');
     }
     final result = await BackendService().call('ai', {
       'messages': messages,

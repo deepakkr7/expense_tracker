@@ -5,6 +5,7 @@ import '../../../core/services/deepseek_service.dart';
 import '../../../core/services/backend_service.dart';
 import '../../../data/models/savings_goal_model.dart';
 import '../../../providers/auth_provider.dart';
+import '../../../core/utils/user_message.dart';
 
 class SavingsGoalChatSheet extends StatefulWidget {
   final SavingsGoalModel goal;
@@ -133,9 +134,13 @@ Your first message should be an encouraging greeting and a brief 2-3 sentence st
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userMessage(e, "Your savings coach couldn't reply. Try again."),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) {

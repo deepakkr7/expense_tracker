@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -5,6 +6,7 @@ import '../models/user_model.dart';
 import '../../core/services/notification_service.dart';
 import '../../core/utils/money.dart';
 import 'income_ledger.dart';
+import '../../core/utils/user_message.dart';
 
 class AuthRepository {
   FirebaseAuth get _auth => FirebaseAuth.instance;
@@ -60,7 +62,7 @@ class AuthRepository {
       }
       return null;
     } on FirebaseAuthException catch (e) {
-      throw _handleAuthException(e);
+      throw authError(e);
     }
   }
 
@@ -80,7 +82,7 @@ class AuthRepository {
       }
       return null;
     } on FirebaseAuthException catch (e) {
-      throw _handleAuthException(e);
+      throw authError(e);
     }
   }
 
@@ -138,7 +140,7 @@ class AuthRepository {
       }
       return null;
     } on FirebaseAuthException catch (e) {
-      throw _handleAuthException(e);
+      throw authError(e, google: true);
     }
   }
 
@@ -235,25 +237,43 @@ class AuthRepository {
     }
   }
 
-  // Handle authentication exceptions
-  String _handleAuthException(FirebaseAuthException e) {
-    switch (e.code) {
-      case 'user-not-found':
-        return 'No user found with this email.';
-      case 'wrong-password':
-        return 'Wrong password provided.';
-      case 'email-already-in-use':
-        return 'An account already exists with this email.';
-      case 'weak-password':
-        return 'The password provided is too weak.';
-      case 'invalid-email':
-        return 'Invalid email address.';
-      case 'operation-not-allowed':
-        return 'Operation not allowed. Please contact support.';
-      case 'user-disabled':
-        return 'This user account has been disabled.';
-      default:
-        return 'Authentication failed: ${e.message}';
+  // Maps Firebase Auth errors to messages for the person signing in. Wrong
+  // email and wrong password share one message so the form does not reveal
+  // which emails have accounts.
+  @visibleForTesting
+  static UserFacingException authError(
+    FirebaseAuthException e, {
+    bool google = false,
+  }) {
+    final message = switch (e.code) {
+      'user-not-found' ||
+      'wrong-password' ||
+      'invalid-credential' ||
+      'INVALID_LOGIN_CREDENTIALS' when !google =>
+        'Email or password is incorrect.',
+      'email-already-in-use' =>
+        'An account already exists with this email. Sign in instead.',
+      'weak-password' => 'Use at least 6 characters for your password.',
+      'invalid-email' => 'Enter a valid email address, like name@example.com.',
+      'user-disabled' =>
+        'This account has been disabled. Contact bytesforges@gmail.com for help.',
+      'too-many-requests' =>
+        'Too many attempts. Wait a few minutes and try again.',
+      'network-request-failed' =>
+        'No internet connection. Check your connection and try again.',
+      'account-exists-with-different-credential' =>
+        'This email already has an account with a different sign-in method. '
+            'Sign in with your email and password.',
+      _ => null,
+    };
+    if (message == null) {
+      debugPrint('Auth failed: ${e.code} ${e.message}');
+      return UserFacingException(
+        google
+            ? "Couldn't sign in with Google. Try again."
+            : "Couldn't sign you in. Try again.",
+      );
     }
+    return UserFacingException(message);
   }
 }

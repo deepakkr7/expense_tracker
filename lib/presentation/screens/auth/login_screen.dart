@@ -6,6 +6,7 @@ import '../../../providers/auth_provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/validators.dart';
 import 'registration_screen.dart';
+import '../../../core/utils/user_message.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -57,7 +58,7 @@ class _LoginScreenState extends State<LoginScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString()),
+            content: Text(userMessage(e, "Couldn't sign you in. Try again.")),
             backgroundColor: AppTheme.errorColor,
           ),
         );
@@ -73,7 +74,9 @@ class _LoginScreenState extends State<LoginScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString()),
+            content: Text(
+              userMessage(e, "Couldn't sign in with Google. Try again."),
+            ),
             backgroundColor: AppTheme.errorColor,
           ),
         );

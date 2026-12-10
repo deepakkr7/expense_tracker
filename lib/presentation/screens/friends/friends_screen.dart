@@ -9,6 +9,7 @@ import '../../../data/models/friend_model.dart';
 import '../../../core/theme/app_theme.dart';
 import 'create_group_screen.dart';
 import '../../widgets/load_error_view.dart';
+import '../../../core/utils/user_message.dart';
 
 class FriendsScreen extends StatefulWidget {
   const FriendsScreen({super.key});
@@ -102,7 +103,14 @@ class _FriendsScreenState extends State<FriendsScreen>
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Could not load contacts: $e')),
+            SnackBar(
+              content: Text(
+                userMessage(
+                  e,
+                  "Couldn't load your contacts. Try again, or add friends by email.",
+                ),
+              ),
+            ),
           );
         }
       }

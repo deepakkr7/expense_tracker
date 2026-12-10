@@ -9,6 +9,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../widgets/zero_budget_warning_dialog.dart';
+import '../../../core/utils/user_message.dart';
 
 class EditExpenseScreen extends StatefulWidget {
   final ExpenseModel expense;
@@ -126,9 +127,16 @@ class _EditExpenseScreenState extends State<EditExpenseScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userMessage(
+                e,
+                "Couldn't save the transaction. Check your connection and try again.",
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) {
@@ -188,9 +196,16 @@ class _EditExpenseScreenState extends State<EditExpenseScreen> {
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Error: $e')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                userMessage(
+                  e,
+                  "Couldn't delete the transaction. Check your connection and try again.",
+                ),
+              ),
+            ),
+          );
         }
       } finally {
         if (mounted) {

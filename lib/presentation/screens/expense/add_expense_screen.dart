@@ -15,6 +15,7 @@ import '../../../core/services/notification_service.dart';
 import '../../../core/services/deepseek_service.dart';
 import '../../widgets/zero_budget_warning_dialog.dart';
 import 'receipt_scan_button.dart';
+import '../../../core/utils/user_message.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   final bool isBottomSheet;
@@ -240,7 +241,14 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                             setModalState(() => isImportingContacts = false);
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Error: $e')),
+                                SnackBar(
+                                  content: Text(
+                                    userMessage(
+                                      e,
+                                      "Couldn't load your contacts. Try again, or add friends by email.",
+                                    ),
+                                  ),
+                                ),
                               );
                             }
                           }

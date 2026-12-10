@@ -6,6 +6,7 @@ import '../../../providers/friend_provider.dart';
 import '../../../providers/group_provider.dart';
 import '../../../data/models/group_model.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/user_message.dart';
 
 class CreateGroupScreen extends StatefulWidget {
   const CreateGroupScreen({super.key});
@@ -68,9 +69,16 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userMessage(
+                e,
+                "Couldn't create the group. Check your connection and try again.",
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) {

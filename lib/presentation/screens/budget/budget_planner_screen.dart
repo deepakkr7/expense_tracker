@@ -11,6 +11,7 @@ import '../../../data/models/bill_reminder_model.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/user_message.dart';
 
 class BudgetPlannerScreen extends StatefulWidget {
   const BudgetPlannerScreen({super.key});
@@ -387,9 +388,16 @@ class _BudgetPlannerScreenState extends State<BudgetPlannerScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userMessage(
+                e,
+                "Couldn't save your budget. Check your connection and try again.",
+              ),
+            ),
+          ),
+        );
       }
     }
   }

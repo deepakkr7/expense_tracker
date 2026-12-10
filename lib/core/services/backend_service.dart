@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
+import '../utils/user_message.dart';
 
 /// Public endpoint configuration only. Never put provider secrets in the app.
 class BackendService {
@@ -12,12 +13,12 @@ class BackendService {
   ) async {
     final uri = Uri.tryParse(endpoint);
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
-      throw Exception(
+      throw UserFacingException(
         'This feature is not configured yet. Please contact support.',
       );
     }
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) throw Exception('Please sign in again.');
+    if (user == null) throw UserFacingException('Please sign in again.');
     final token = await user.getIdToken();
     final response = await http
         .post(
@@ -39,7 +40,7 @@ class BackendService {
         429 => 'Too many requests. Please try again later.',
         _ => 'The service is unavailable. Please try again later.',
       };
-      throw Exception(message);
+      throw UserFacingException(message);
     }
     return jsonDecode(response.body) as Map<String, dynamic>;
   }

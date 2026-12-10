@@ -5,6 +5,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../data/services/qr_processor_service.dart';
 import '../../widgets/qr_scanner_overlay.dart';
 import '../../widgets/qr_result_dialog.dart';
+import '../../../core/utils/user_message.dart';
 
 class QRScannerScreen extends StatefulWidget {
   const QRScannerScreen({super.key});
@@ -70,7 +71,12 @@ class _QRScannerScreenState extends State<QRScannerScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error processing QR: $e'),
+            content: Text(
+              userMessage(
+                e,
+                "Couldn't read this QR code. Try again, or add the expense yourself.",
+              ),
+            ),
             backgroundColor: Color(0xFFB3261E),
           ),
         );

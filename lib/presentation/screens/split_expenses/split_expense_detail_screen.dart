@@ -7,6 +7,7 @@ import '../../../providers/friend_provider.dart';
 import '../../../data/models/split_expense_model.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/money.dart';
+import '../../../core/utils/user_message.dart';
 
 class SplitExpenseDetailScreen extends StatefulWidget {
   final SplitExpenseModel expense;
@@ -322,9 +323,16 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Error: $e')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                userMessage(
+                  e,
+                  "Couldn't mark this as settled. Check your connection and try again.",
+                ),
+              ),
+            ),
+          );
         }
       }
     }
@@ -368,9 +376,16 @@ class _SplitExpenseDetailScreenState extends State<SplitExpenseDetailScreen> {
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Error: $e')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                userMessage(
+                  e,
+                  "Couldn't delete the split. Check your connection and try again.",
+                ),
+              ),
+            ),
+          );
         }
       }
     }

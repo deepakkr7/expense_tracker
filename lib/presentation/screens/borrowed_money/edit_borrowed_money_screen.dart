@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../providers/borrowed_money_provider.dart';
 import '../../../data/models/borrowed_money_model.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/user_message.dart';
 
 class EditBorrowedMoneyScreen extends StatefulWidget {
   final BorrowedMoneyModel transaction;
@@ -108,9 +109,16 @@ class _EditBorrowedMoneyScreenState extends State<EditBorrowedMoneyScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              userMessage(
+                e,
+                "Couldn't save this entry. Check your connection and try again.",
+              ),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) {
