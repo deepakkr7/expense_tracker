@@ -135,6 +135,6 @@ void main() {
     expect(find.text('Withdrawal · Trip'), findsOneWidget);
     expect(find.text('₹100.25'), findsOneWidget);
     expect(find.text('₹20.05'), findsOneWidget);
-    expect(find.textContaining('25 Oct 2026'), findsNWidgets(2));
+    expect(find.textContaining('Oct 25'), findsNWidgets(2));
   });
 }

@@ -53,8 +53,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   int _currentIndex = 0;
 
-  final List<Widget> _screens = [
-    const HomeScreen(),
+  late final List<Widget> _screens = [
+    HomeScreen(onOpenBills: () => setState(() => _currentIndex = 2)),
     const BudgetPlannerScreen(),
     const BillRemindersScreen(),
     const MoreScreen(),
@@ -158,6 +158,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
                 activeIcon: Icons.notifications,
                 label: 'Bills',
                 index: 2,
+                badge: context
+                    .watch<BillReminderProvider>()
+                    .getBillsByStatus()['overdue']!
+                    .length,
               ),
               _buildNavItem(
                 icon: Icons.menu,
@@ -177,6 +181,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     required IconData activeIcon,
     required String label,
     required int index,
+    int badge = 0,
   }) {
     final isSelected = _currentIndex == index;
     return Expanded(
@@ -189,10 +194,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              isSelected ? activeIcon : icon,
-              color: isSelected ? AppTheme.primaryColor : Colors.grey,
-              size: 24,
+            // Red count for overdue items, read out with the label.
+            Badge(
+              isLabelVisible: badge > 0,
+              label: Text('$badge'),
+              child: Icon(
+                isSelected ? activeIcon : icon,
+                color: isSelected ? AppTheme.primaryColor : Colors.grey,
+                size: 24,
+                semanticLabel: badge > 0 ? '$badge overdue' : null,
+              ),
             ),
             const SizedBox(height: 4),
             Text(

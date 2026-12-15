@@ -24,7 +24,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
     _loadData();
   }
 
@@ -53,40 +53,17 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
         title: Text('Bill Reminders'),
         bottom: TabBar(
           controller: _tabController,
-          // Four tabs with count badges do not fit a phone width.
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
           tabs: [
             Tab(
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Upcoming'),
-                  if (billsByStatus['upcoming']!.isNotEmpty)
-                    Container(
-                      margin: EdgeInsets.only(left: 3),
-                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryColor,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        '${billsByStatus['upcoming']!.length}',
-                        style: TextStyle(fontSize: 10, color: Colors.white),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Tab(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Overdue'),
+                  Text('Due'),
+                  // Red count only when something is overdue.
                   if (billsByStatus['overdue']!.isNotEmpty)
                     Container(
-                      margin: EdgeInsets.only(left: 3),
-                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                      margin: EdgeInsets.only(left: 4),
+                      padding: EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                       decoration: BoxDecoration(
                         color: Colors.red,
                         borderRadius: BorderRadius.circular(8),
@@ -99,8 +76,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                 ],
               ),
             ),
-            Tab(text: 'Paid'),
-            Tab(text: 'Closed'),
+            Tab(text: 'History'),
           ],
         ),
       ),
@@ -116,10 +92,14 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                   child: TabBarView(
                     controller: _tabController,
                     children: [
-                      _buildBillsList(billsByStatus['upcoming']!, 'upcoming'),
-                      _buildBillsList(billsByStatus['overdue']!, 'overdue'),
-                      _buildBillsList(billsByStatus['paid']!, 'paid'),
-                      _buildBillsList(billsByStatus['closed']!, 'closed'),
+                      _buildDueList(
+                        billsByStatus['overdue']!,
+                        billsByStatus['upcoming']!,
+                      ),
+                      _buildHistoryList(
+                        billsByStatus['paid']!,
+                        billsByStatus['closed']!,
+                      ),
                     ],
                   ),
                 ),
@@ -209,46 +189,112 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
     date.year == DateTime.now().year ? 'MMM d' : 'MMM d, yyyy',
   ).format(date);
 
-  Widget _buildBillsList(List<BillReminderModel> bills, String type) {
-    if (bills.isEmpty) {
-      return Center(
+  /// Overdue first, then what is due within a week, then the rest, each
+  /// soonest first.
+  Widget _buildDueList(
+    List<BillReminderModel> overdue,
+    List<BillReminderModel> upcoming,
+  ) {
+    if (overdue.isEmpty && upcoming.isEmpty) {
+      return _buildEmpty(
+        Icons.receipt_long,
+        'No bills due',
+        "Add a bill to get a reminder before it's due.",
+      );
+    }
+    int bySoonest(BillReminderModel a, BillReminderModel b) =>
+        a.dueDate.compareTo(b.dueDate);
+    final now = DateTime.now();
+    final weekEnd = DateTime(now.year, now.month, now.day + 7);
+    final sorted = [...upcoming]..sort(bySoonest);
+    final thisWeek = sorted.where((b) => b.dueDate.isBefore(weekEnd)).toList();
+    final later = sorted.where((b) => !b.dueDate.isBefore(weekEnd)).toList();
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, AppTheme.fabClearance),
+      children: [
+        ..._section(
+          'Overdue',
+          [...overdue]..sort(bySoonest),
+          'overdue',
+          color: Colors.red,
+        ),
+        ..._section('Due this week', thisWeek, 'upcoming'),
+        ..._section('Later', later, 'upcoming'),
+      ],
+    );
+  }
+
+  Widget _buildHistoryList(
+    List<BillReminderModel> paid,
+    List<BillReminderModel> closed,
+  ) {
+    if (paid.isEmpty && closed.isEmpty) {
+      return _buildEmpty(
+        Icons.history,
+        'No paid or closed bills yet',
+        'Bills you mark as paid or close appear here.',
+      );
+    }
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, AppTheme.fabClearance),
+      children: [
+        ..._section('Paid', paid, 'paid'),
+        ..._section('Closed', closed, 'closed'),
+      ],
+    );
+  }
+
+  List<Widget> _section(
+    String title,
+    List<BillReminderModel> bills,
+    String type, {
+    Color? color,
+  }) {
+    if (bills.isEmpty) return const [];
+    final scheme = Theme.of(context).colorScheme;
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 12, 4, 8),
+        child: Text(
+          '${title.toUpperCase()} · ${bills.length}',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.6,
+            color: color == null
+                ? scheme.onSurfaceVariant
+                : AppTheme.readableColor(context, color),
+          ),
+        ),
+      ),
+      for (final bill in bills) _buildBillCard(bill, type),
+    ];
+  }
+
+  Widget _buildEmpty(IconData icon, String title, String body) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              type == 'paid'
-                  ? Icons.check_circle_outline
-                  : type == 'closed'
-                  ? Icons.block
-                  : Icons.receipt_long,
-              size: 64,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            SizedBox(height: 16),
+            Icon(icon, size: 64, color: muted),
+            const SizedBox(height: 16),
             Text(
-              type == 'upcoming'
-                  ? 'No upcoming bills'
-                  : type == 'overdue'
-                  ? 'No overdue bills'
-                  : type == 'closed'
-                  ? 'No closed bills'
-                  : 'No paid bills this month',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+              title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              body,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: muted),
             ),
           ],
         ),
-      );
-    }
-
-    return ListView.builder(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, AppTheme.fabClearance),
-      itemCount: bills.length,
-      itemBuilder: (context, index) {
-        final bill = bills[index];
-        return _buildBillCard(bill, type);
-      },
+      ),
     );
   }
 
@@ -288,96 +334,82 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  // Icon
-                  Container(
-                    padding: EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
+              // At large text sizes the icon and amount column squeeze the
+              // name into a few letters per line; stack them instead.
+              if (MediaQuery.textScalerOf(context).scale(10) > 13) ...[
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      bill.billName,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    child: Icon(
-                      isClosed ? Icons.block : Icons.receipt,
-                      color: accent,
-                      size: 24,
-                    ),
-                  ),
-                  SizedBox(width: 16),
-                  // Details
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    SizedBox(height: 4),
+                    // Wraps so the status moves to its own line
+                    // instead of cutting the date on narrow phones.
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text(
-                          bill.billName,
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        // Wraps so the status moves to its own line
-                        // instead of cutting the date on narrow phones.
-                        Wrap(
-                          spacing: 12,
-                          runSpacing: 2,
-                          crossAxisAlignment: WrapCrossAlignment.center,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.calendar_today,
-                                  size: 14,
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                                SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    _shortDate(bill.dueDate),
-                                    style: TextStyle(
-                                      color: scheme.onSurfaceVariant,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            Icon(
+                              Icons.calendar_today,
+                              size: 14,
+                              color: scheme.onSurfaceVariant,
                             ),
-                            if (isClosed && bill.closedDate != null)
-                              Text(
-                                'Closed ${_shortDate(bill.closedDate!)}',
+                            SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                _shortDate(bill.dueDate),
                                 style: TextStyle(
                                   color: scheme.onSurfaceVariant,
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            if (isActive)
-                              Text(
-                                isOverdue
-                                    ? '${-daysUntilDue} days overdue'
-                                    : daysUntilDue == 0
-                                    ? 'Due today!'
-                                    : 'In $daysUntilDue ${daysUntilDue == 1 ? 'day' : 'days'}',
-                                style: TextStyle(
-                                  color: isOverdue
-                                      ? Colors.red
-                                      : daysUntilDue <= 3
-                                      ? Colors.orange
-                                      : scheme.onSurfaceVariant,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                            ),
                           ],
                         ),
+                        if (isClosed && bill.closedDate != null)
+                          Text(
+                            'Closed ${_shortDate(bill.closedDate!)}',
+                            style: TextStyle(
+                              color: scheme.onSurfaceVariant,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        if (isActive)
+                          Text(
+                            isOverdue
+                                ? '${-daysUntilDue} days overdue'
+                                : daysUntilDue == 0
+                                ? 'Due today!'
+                                : 'In $daysUntilDue ${daysUntilDue == 1 ? 'day' : 'days'}',
+                            style: TextStyle(
+                              color: isOverdue
+                                  ? Colors.red
+                                  : daysUntilDue <= 3
+                                  ? Colors.orange
+                                  : scheme.onSurfaceVariant,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                       ],
                     ),
-                  ),
-                  // Amount
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         Money.format(bill.amount),
@@ -412,8 +444,131 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                         ),
                     ],
                   ),
-                ],
-              ),
+                ),
+              ] else
+                Row(
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        isClosed ? Icons.block : Icons.receipt,
+                        color: accent,
+                        size: 24,
+                      ),
+                    ),
+                    SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            bill.billName,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          // Wraps so the status moves to its own line
+                          // instead of cutting the date on narrow phones.
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 2,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.calendar_today,
+                                    size: 14,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      _shortDate(bill.dueDate),
+                                      style: TextStyle(
+                                        color: scheme.onSurfaceVariant,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (isClosed && bill.closedDate != null)
+                                Text(
+                                  'Closed ${_shortDate(bill.closedDate!)}',
+                                  style: TextStyle(
+                                    color: scheme.onSurfaceVariant,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              if (isActive)
+                                Text(
+                                  isOverdue
+                                      ? '${-daysUntilDue} days overdue'
+                                      : daysUntilDue == 0
+                                      ? 'Due today!'
+                                      : 'In $daysUntilDue ${daysUntilDue == 1 ? 'day' : 'days'}',
+                                  style: TextStyle(
+                                    color: isOverdue
+                                        ? Colors.red
+                                        : daysUntilDue <= 3
+                                        ? Colors.orange
+                                        : scheme.onSurfaceVariant,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          Money.format(bill.amount),
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: accent,
+                          ),
+                        ),
+                        if (bill.recurrenceType != RecurrenceType.none)
+                          Container(
+                            margin: EdgeInsets.only(top: 4),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              _getRecurrenceLabel(bill.recurrenceType),
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: AppTheme.readableColor(
+                                  context,
+                                  Colors.blue,
+                                ),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               if (bill.notes != null && bill.notes!.isNotEmpty) ...[
                 SizedBox(height: 12),
                 Text(
@@ -439,12 +594,16 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
               ],
               if (isActive) ...[
                 SizedBox(height: 12),
+                // Narrower side padding (tap height unchanged) keeps all three
+                // actions on one line on small phones; they still wrap at
+                // large text sizes.
                 Wrap(
                   alignment: WrapAlignment.end,
-                  spacing: 4,
+                  spacing: 0,
                   children: [
                     if (isOverdue)
                       TextButton.icon(
+                        style: TextButton.styleFrom(padding: _actionPadding),
                         icon: Icon(Icons.snooze, size: 16),
                         label: Text(
                           'Snooze 7d',
@@ -466,6 +625,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                       label: Text('Close', style: TextStyle(fontSize: 13)),
                       style: TextButton.styleFrom(
                         foregroundColor: scheme.onSurfaceVariant,
+                        padding: _actionPadding,
                       ),
                       onPressed: billProvider.isLoading
                           ? null
@@ -479,6 +639,7 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
                       ),
                       style: TextButton.styleFrom(
                         foregroundColor: Colors.green,
+                        padding: _actionPadding,
                       ),
                       onPressed: billProvider.isLoading
                           ? null
@@ -521,6 +682,8 @@ class _BillRemindersScreenState extends State<BillRemindersScreen>
       ),
     );
   }
+
+  static const _actionPadding = EdgeInsets.symmetric(horizontal: 4);
 
   Future<void> _confirmClose(BillReminderModel bill) async {
     final recurring = bill.recurrenceType != RecurrenceType.none;

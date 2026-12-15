@@ -166,16 +166,34 @@ void main() {
     ) async {
       await pumpScreen(tester, [bill('late', daysFromToday(-5))]);
 
-      // Overdue badge and summary both show 1.
+      // The Due tab badge and the summary both show 1, and the bill is
+      // listed first under Overdue without switching tabs.
       expect(find.text('1'), findsNWidgets(2));
-      await openTab(tester, 'Overdue');
+      expect(find.text('OVERDUE · 1'), findsOneWidget);
       expect(find.text('Bill late'), findsOneWidget);
 
       await tester.tap(find.text('Mark As Paid'));
       await tester.pumpAndSettle();
 
       expect(find.text('1'), findsNothing);
-      expect(find.text('No overdue bills'), findsOneWidget);
+      expect(find.text('No bills due'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('due bills list overdue first, then this week, then later', (
+      tester,
+    ) async {
+      await pumpScreen(tester, [
+        bill('later', daysFromToday(20)),
+        bill('soon', daysFromToday(2)),
+        bill('late', daysFromToday(-3)),
+      ]);
+      double top(String text) => tester.getTopLeft(find.text(text)).dy;
+      expect(top('OVERDUE · 1'), lessThan(top('Bill late')));
+      expect(top('Bill late'), lessThan(top('DUE THIS WEEK · 1')));
+      expect(top('DUE THIS WEEK · 1'), lessThan(top('Bill soon')));
+      expect(top('Bill soon'), lessThan(top('LATER · 1')));
+      expect(top('LATER · 1'), lessThan(top('Bill later')));
       expect(tester.takeException(), isNull);
     });
 
@@ -189,18 +207,19 @@ void main() {
       await tester.tap(find.text('Close bill'));
       await tester.pumpAndSettle();
 
-      expect(find.text('No upcoming bills'), findsOneWidget);
+      expect(find.text('No bills due'), findsOneWidget);
       expect(find.text('1'), findsNothing);
       expect((await db.collection(expensesPath).get()).docs, isEmpty);
 
-      await openTab(tester, 'Closed');
+      await openTab(tester, 'History');
+      expect(find.text('CLOSED · 1'), findsOneWidget);
       expect(find.text('Bill sub'), findsOneWidget);
 
       await tester.tap(find.text('Reopen'));
       await tester.pumpAndSettle();
-      expect(find.text('No closed bills'), findsOneWidget);
-      // Upcoming badge and summary show it again.
-      expect(find.text('1'), findsNWidgets(2));
+      expect(find.text('No paid or closed bills yet'), findsOneWidget);
+      // Back in the Due list: the summary counts it again.
+      expect(find.text('1'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

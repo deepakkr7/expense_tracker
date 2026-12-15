@@ -78,7 +78,7 @@ class AuthRepository {
       );
 
       if (userCredential.user != null) {
-        return getUserData(userCredential.user!.uid);
+        return await getUserData(userCredential.user!.uid);
       }
       return null;
     } on FirebaseAuthException catch (e) {

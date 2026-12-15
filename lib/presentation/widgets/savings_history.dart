@@ -56,7 +56,12 @@ class SavingsHistory extends StatelessWidget {
                   : 'Deposit · ${transfer.goalName}',
             ),
             subtitle: Text(
-              DateFormat('dd MMM yyyy, h:mm a').format(transfer.date),
+              // "Dec 2 · 10:00 AM"; the year only when it isn't this year.
+              DateFormat(
+                transfer.date.year == DateTime.now().year
+                    ? "MMM d '·' h:mm a"
+                    : "MMM d, yyyy '·' h:mm a",
+              ).format(transfer.date),
             ),
             trailing: Text(Money.format(transfer.amount)),
           ),

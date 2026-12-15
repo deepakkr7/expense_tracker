@@ -69,7 +69,7 @@ void main() {
       await tester.pump();
 
       expect(find.text("Couldn't load your bills"), findsOneWidget);
-      expect(find.text('No upcoming bills'), findsNothing);
+      expect(find.text('No bills due'), findsNothing);
 
       final before = repo.subscriptions;
       await tester.tap(find.text('Retry'));
@@ -80,7 +80,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.text("Couldn't load your bills"), findsNothing);
-      expect(find.text('No upcoming bills'), findsOneWidget);
+      expect(find.text('No bills due'), findsOneWidget);
     },
   );
 }
