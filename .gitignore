@@ -61,3 +61,7 @@ error.json
 path.txt
 /test_*.dart
 android/gradle_output.txt
+
+# Firebase app config (download from the Firebase console; kept out of the public repo)
+/android/app/google-services.json
+/ios/Runner/GoogleService-Info.plist
